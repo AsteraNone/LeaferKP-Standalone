@@ -24,8 +24,8 @@ export default defineConfig({
     define: {
         __LEAFER_SA_VERSION__: JSON.stringify(props['module-version'] || '0.0.1'),
         __LEAFER_KP_VERSION__: JSON.stringify(props['kernelpatch-version'] || '0.14.0'),
-        __LEAFER_KP_REPO__: JSON.stringify(props['leafer-kp-repo'] || 'YOUR_GITHUB_USERNAME/LeaferKernelPatch'),
-        __LEAFER_SA_REPO__: JSON.stringify((props['leafer-kp-repo'] || 'YOUR_GITHUB_USERNAME/LeaferKernelPatch').split('/')[0] + '/LeaferKP-Standalone'),
+        __LEAFER_KP_REPO__: JSON.stringify(props['leafer-kp-repo'] || 'AsteraNone/LeaferKernelPatch'),
+        __LEAFER_SA_REPO__: JSON.stringify((props['leafer-kp-repo'] || 'AsteraNone/LeaferKernelPatch').split('/')[0] + '/LeaferKP-Standalone'),
     },
     plugins: [
         createHtmlPlugin({

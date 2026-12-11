@@ -13,7 +13,7 @@
 
 **Leafer KP Standalone** (short name: **Leafer SA**) is a root module that brings **KPM (KernelPatch Module)** support to
 **Magisk, KernelSU and KernelSU-Next** — without forcing you to switch to APatch. It bundles the
-[Leafer KernelPatch](https://github.com/YOUR_GITHUB_USERNAME/LeaferKernelPatch) binaries (`kpimg`, `kptools`, `kpatch`),
+[Leafer KernelPatch](https://github.com/AsteraNone/LeaferKernelPatch) binaries (`kpimg`, `kptools`, `kpatch`),
 a boot image patcher and a WebUI.
 
 It is a rebranded and redesigned fork of [KPatch-Next-Module](https://github.com/KernelSU-Next/KPatch-Next-Module)
@@ -34,7 +34,7 @@ It is a rebranded and redesigned fork of [KPatch-Next-Module](https://github.com
 
 ## Install
 
-1. Download `LeaferKP-Standalone.zip` from [Releases](https://github.com/YOUR_GITHUB_USERNAME/LeaferKP-Standalone/releases).
+1. Download `LeaferKP-Standalone.zip` from [Releases](https://github.com/AsteraNone/LeaferKP-Standalone/releases).
 2. Flash it in your root manager and reboot.
 3. Open the module's WebUI → **Patch** → follow the steps (pick *Flash to device* for a direct install), then reboot.
 
@@ -88,7 +88,7 @@ See [`NOTICE`](./NOTICE).
 | --- | --- |
 | Module (scripts, build, docs) | [GPL-3.0](./LICENSE) |
 | WebUI (`webui/`) | [MIT](./webui/LICENSE) |
-| Leafer KernelPatch binaries (`kpimg`, `kptools`, `kpatch`) | GPL-2.0 — source in [LeaferKernelPatch](https://github.com/YOUR_GITHUB_USERNAME/LeaferKernelPatch) |
+| Leafer KernelPatch binaries (`kpimg`, `kptools`, `kpatch`) | GPL-2.0 — source in [LeaferKernelPatch](https://github.com/AsteraNone/LeaferKernelPatch) |
 | `magiskboot` | GPL-3.0 — [Magisk](https://github.com/topjohnwu/Magisk/blob/master/LICENSE) |
 | APatch boot scripts (`module/patch/`) | GPL-3.0 — [APatch](https://github.com/bmax121/APatch) |
 | Leafer name & logos | not GPL/MIT — see [`BRANDING.md`](./BRANDING.md) |

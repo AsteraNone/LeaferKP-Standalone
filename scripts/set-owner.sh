@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Replaces the YOUR_GITHUB_USERNAME placeholder with your GitHub user/organisation name.
+# Replaces the AsteraNone placeholder with your GitHub user/organisation name.
 # usage: scripts/set-owner.sh <github-user-or-org>
 set -euo pipefail
 [ $# -eq 1 ] || { echo "usage: $0 AsteraNone"; exit 1; }

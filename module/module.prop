@@ -6,4 +6,4 @@ author=Leafer
 description=A standalone implementation of Leafer KernelPatch for outside APatch environment.
 banner=banner.png
 webuiIcon=icon.png
-updateJson=https://raw.githubusercontent.com/YOUR_GITHUB_USERNAME/LeaferKP-Standalone/main/update.json
+updateJson=https://raw.githubusercontent.com/AsteraNone/LeaferKP-Standalone/main/update.json
