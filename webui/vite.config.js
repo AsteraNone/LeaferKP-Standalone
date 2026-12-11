@@ -20,6 +20,7 @@ export default defineConfig({
     base: './',
     build: {
         outDir: '../module/webroot',
+        chunkSizeWarningLimit: 900, // both interface styles are bundled
     },
     define: {
         __LEAFER_SA_VERSION__: JSON.stringify(props['module-version'] || '0.0.1'),

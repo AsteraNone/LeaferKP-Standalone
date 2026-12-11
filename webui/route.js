@@ -20,14 +20,25 @@ function setupExitBtn() {
     }
 }
 
-// ---- Dock: gliding capsule behind the selected tab ----
+// ---- Top app bar: tint to surface-container while the page is scrolled (M3 "on scroll" behaviour) ----
+function setupScrollTint() {
+    const bar = document.querySelector('.top-bar');
+    // scroll events do not bubble: listen in the capture phase on the content area
+    document.querySelector('.content').addEventListener('scroll', (e) => {
+        if (e.target.classList?.contains('page-content')) {
+            bar.classList.toggle('scrolled', e.target.scrollTop > 2);
+        }
+    }, true);
+}
+
+// ---- Dock: gliding capsule behind the selected tab (Fluent design only; hidden by the M3 stylesheet) ----
 let glideReady = false;
 
 function positionGlide() {
     const bar = document.querySelector('.bottom-bar');
     const glide = document.getElementById('nav-glide');
     const selected = bar.querySelector('.bottom-bar-item[selected]:not([hidden])');
-    if (!selected || !selected.offsetWidth) return;
+    if (!glide || !selected || !selected.offsetWidth) return;
     if (!glideReady) {
         glide.style.transition = 'none';
     }
@@ -44,6 +55,7 @@ function setupGlide() {
     const refresh = () => requestAnimationFrame(positionGlide);
     new MutationObserver(refresh).observe(bar, { attributes: true, subtree: true, attributeFilter: ['hidden', 'selected', 'class'] });
     window.addEventListener('resize', refresh);
+    window.addEventListener('lf-design', () => { setTimeout(refresh, 50); setTimeout(refresh, 400); });
     refresh();
     setTimeout(refresh, 400);
 }
@@ -52,6 +64,7 @@ function setupGlide() {
 function switchPage(pageId, title, navId = null, onBack = navigateToHome) {
     document.getElementById('close-kpm-search-btn')?.click();
     document.getElementById('close-app-search-btn')?.click();
+    document.querySelector('.top-bar').classList.remove('scrolled');
     document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === pageId));
 
     // Brand block on Home, plain title everywhere else
@@ -148,6 +161,7 @@ export function setupRoute() {
         });
     });
 
+    setupScrollTint();
     setupGlide();
     navigateToHome();
 }

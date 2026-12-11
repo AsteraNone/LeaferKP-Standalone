@@ -24,7 +24,7 @@ function applyBackground(el, name) {
     const url = `./gallery/${encodeURIComponent(name)}`;
     const img = new Image();
     img.onload = () => {
-        // keep the CSS aurora underneath as a fallback layer
+        // keep the CSS gradient underneath as a fallback layer
         el.style.backgroundImage = `url("${url}")`;
         el.style.animation = 'none';
         void el.offsetWidth;

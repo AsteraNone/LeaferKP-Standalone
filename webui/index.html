@@ -5,8 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Leafer KP Standalone</title>
     <meta name="theme-color" content="#0A0F0C">
+    <!-- manager-provided window insets / Material You colours (loaded once, shared by both designs) -->
+    <link rel="stylesheet" href="https://mui.kernelsu.org/internal/insets.css">
+    <link rel="stylesheet" href="https://mui.kernelsu.org/internal/colors.css">
+    <style>[unresolved]{display:none!important}html,body{margin:0;background:#0A0F0C}@media (prefers-color-scheme:light){html,body{background:#F6FBF4}}</style>
     <script src="index.js" type="module"></script>
-    <link rel="stylesheet" href="styles.css" type="text/css">
 </head>
 <body>
     <div id="splash" class="splash">
@@ -198,6 +201,11 @@
                                 <div class="row-text"><div class="row-title" data-i18n="title_system_colors">Use system colors</div><div class="row-detail" data-i18n="desc_system_colors">Follow the Material You colors of your manager app</div></div>
                                 <div class="row-trailing"><md-switch id="system-colors-switch"></md-switch></div>
                             </label>
+                            <div class="row clickable list-item" id="design">
+                                <md-ripple></md-ripple>
+                                <span class="row-icon"><svg class="s" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="3.5"/><rect x="3" y="14" width="7" height="7" rx="3.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span>
+                                <div class="row-text"><div class="row-title" data-i18n="title_design">Interface style</div><div class="row-detail" id="current-design"></div></div>
+                            </div>
                             <div class="row clickable list-item" id="language">
                                 <md-ripple></md-ripple>
                                 <span class="row-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960"><path d="m476-80 182-480h84L924-80h-84l-43-122H603L560-80h-84ZM160-200l-56-56 202-202q-35-35-63.5-80T190-640h84q20 39 40 68t48 58q33-33 68.5-92.5T484-720H40v-80h280v-80h80v80h280v80H564q-21 72-63 148t-83 116l96 98-30 82-122-125-202 201Zm468-72h144l-72-204-72 204Z"/></svg></span>
@@ -264,6 +272,7 @@
                     <div class="card content-padding about-credits">
                         <div><b data-i18n="about_credits">Credits</b></div>
                         <div>KernelPatch © bmax121 · KPatch-Next © rifsxd &amp; contributors · KPatch-Next Module &amp; WebUI © KOWX712 · APatch boot scripts © bmax121 · magiskboot © topjohnwu</div>
+                        <div data-i18n="about_artwork">Gallery artwork: CC BY-NC-SA 4.0</div>
                         <div data-i18n="about_licenses">Licenses: Leafer KernelPatch GPL-2.0 · Leafer KP Standalone GPL-3.0 · WebUI MIT</div>
                     </div>
                 </div>
@@ -392,6 +401,19 @@
             <div slot="actions">
                 <md-text-button class="cancel" data-i18n="button_cancel">Cancel</md-text-button>
                 <md-filled-button class="confirm" data-i18n="button_ok">OK</md-filled-button>
+            </div>
+        </md-dialog>
+        <!-- Interface style -->
+        <md-dialog id="design-dialog">
+            <div slot="headline" data-i18n="title_design">Interface style</div>
+            <div slot="content">
+                <form id="design-form" method="dialog">
+                    <label class="language-option"><md-radio name="design" value="m3"></md-radio><span data-i18n="design_m3">Material Design 3</span></label>
+                    <label class="language-option"><md-radio name="design" value="fluent"></md-radio><span data-i18n="design_fluent">Leafer Fluent (previous)</span></label>
+                </form>
+            </div>
+            <div slot="actions">
+                <md-text-button class="cancel" value="cancel" data-i18n="button_cancel">Cancel</md-text-button>
             </div>
         </md-dialog>
         <!-- Language -->

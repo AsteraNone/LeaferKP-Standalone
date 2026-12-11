@@ -1,0 +1,212 @@
+/*
+ * Leafer design tokens.
+ * Visual language adapted from the ASTERA redesign concept: tonal green surfaces, "mica" glow,
+ * Fluent-style hairline strokes, M3 Expressive shapes.
+ *
+ * The KernelSU manager can inject Material You colours (--primary, --surface, ...).
+ * They are only used when the user turns on "Use system colors" (html[data-colors="system"]).
+ */
+
+:root {
+    --top-inset: var(--window-inset-top, 0px);
+    --bottom-inset: var(--window-inset-bottom, 0px);
+
+    --spring-apple: cubic-bezier(0.32, 0.72, 0, 1);
+    --spring-hyper: cubic-bezier(0.22, 1, 0.36, 1);
+    --spring-bounce: cubic-bezier(0.34, 1.38, 0.64, 1);
+
+    --md-focus-ring-color: #00000000;
+
+    /* ---------- Leafer tokens: light ---------- */
+    --lf-bg: #F3F8F5;
+    --lf-mica: radial-gradient(circle at 18% 6%, rgba(0, 200, 130, 0.14), transparent 52%),
+               radial-gradient(circle at 88% 94%, rgba(13, 148, 136, 0.08), transparent 48%);
+    --lf-surface-low: #E9F2EC;
+    --lf-surface: #FFFFFF;
+    --lf-surface-high: #F0F7F3;
+    --lf-surface-acrylic: rgba(243, 248, 245, 0.86);
+    --lf-hero-bg: linear-gradient(145deg, rgba(209, 250, 229, 0.90) 0%, rgba(236, 253, 245, 0.96) 100%);
+    --lf-stroke: rgba(6, 78, 59, 0.10);
+    --lf-stroke-top: rgba(255, 255, 255, 0.90);
+    --lf-stroke-accent: rgba(0, 180, 115, 0.28);
+    --lf-text: #06281B;
+    --lf-text-muted: #4B6358;
+    --lf-text-label: #047857;
+    --lf-accent: #046C4E;
+    --lf-accent-container: rgba(0, 200, 130, 0.14);
+    --lf-accent-container-solid: #C9F2DF;
+    --lf-on-accent-container: #04432F;
+    --lf-accent-solid: #047857;
+    --lf-on-accent-solid: #FFFFFF;
+    --lf-logo-bg: #FFFFFF;
+    --lf-logo-mark: #000000;
+    --lf-danger-bg: rgba(220, 38, 38, 0.09);
+    --lf-danger-stroke: rgba(220, 38, 38, 0.25);
+    --lf-danger-text: #B91C1C;
+    --lf-cyan-bg: rgba(13, 148, 136, 0.12);
+    --lf-cyan-text: #0F766E;
+    --lf-warn-bg: rgba(217, 119, 6, 0.11);
+    --lf-warn-stroke: rgba(180, 83, 9, 0.30);
+    --lf-warn-text: #92400E;
+    --lf-nav-bg: rgba(255, 255, 255, 0.90);
+    --lf-switch-off-bg: rgba(6, 40, 27, 0.08);
+    --lf-switch-off-border: rgba(6, 40, 27, 0.22);
+    --lf-switch-off-thumb: #64748B;
+    --lf-shadow: 0 4px 16px -4px rgba(0, 0, 0, 0.12);
+    --lf-scrim: rgba(0, 0, 0, 0.32);
+    --lf-term-bg: #0b0f0d;
+    --lf-term-text: #E5E7EB;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --lf-bg: #0A0F0C;
+        --lf-mica: radial-gradient(circle at 18% 6%, rgba(0, 245, 160, 0.14), transparent 52%),
+                   radial-gradient(circle at 88% 94%, rgba(20, 184, 166, 0.10), transparent 48%);
+        --lf-surface-low: #111915;
+        --lf-surface: #16221C;
+        --lf-surface-high: #1C2B23;
+        --lf-surface-acrylic: rgba(17, 25, 21, 0.84);
+        --lf-hero-bg: linear-gradient(145deg, rgba(16, 62, 42, 0.72) 0%, rgba(16, 32, 24, 0.90) 100%);
+        --lf-stroke: rgba(255, 255, 255, 0.08);
+        --lf-stroke-top: rgba(255, 255, 255, 0.15);
+        --lf-stroke-accent: rgba(0, 245, 160, 0.30);
+        --lf-text: #ECFDF5;
+        --lf-text-muted: #9CA3AF;
+        --lf-text-label: #6EE7B7;
+        --lf-accent: #00F5A0;
+        --lf-accent-container: rgba(0, 245, 160, 0.14);
+        --lf-accent-container-solid: #143D2C;
+        --lf-on-accent-container: #9BF3CD;
+        --lf-accent-solid: #00E091;
+        --lf-on-accent-solid: #042F1E;
+        --lf-logo-bg: #000000;
+        --lf-logo-mark: #FFFFFF;
+        --lf-danger-bg: rgba(239, 68, 68, 0.14);
+        --lf-danger-stroke: rgba(248, 113, 113, 0.32);
+        --lf-danger-text: #FCA5A5;
+        --lf-cyan-bg: rgba(45, 212, 191, 0.14);
+        --lf-cyan-text: #5EEAD4;
+        --lf-warn-bg: rgba(251, 191, 36, 0.13);
+        --lf-warn-stroke: rgba(251, 191, 36, 0.36);
+        --lf-warn-text: #FCD34D;
+        --lf-nav-bg: rgba(18, 28, 23, 0.88);
+        --lf-switch-off-bg: rgba(255, 255, 255, 0.10);
+        --lf-switch-off-border: rgba(255, 255, 255, 0.24);
+        --lf-switch-off-thumb: #9CA3AF;
+        --lf-shadow: 0 4px 16px -4px rgba(0, 0, 0, 0.45);
+        --lf-scrim: rgba(0, 0, 0, 0.55);
+    }
+}
+
+/* ---------- Optional: Material You colours from the manager ---------- */
+:root[data-colors="system"] {
+    --lf-bg: var(--background, #FEF7FF);
+    --lf-mica: none;
+    --lf-surface: var(--surfaceContainer, #F3EDF7);
+    --lf-surface-high: var(--surfaceContainerHigh, #ECE6F0);
+    --lf-surface-low: var(--surfaceContainerLow, #F7F2FA);
+    --lf-surface-acrylic: var(--surfaceContainer, #F3EDF7);
+    --lf-text: var(--onSurface, #1D1B20);
+    --lf-text-muted: var(--onSurfaceVariant, #49454F);
+    --lf-text-label: var(--primary, #6750A4);
+    --lf-accent: var(--primary, #6750A4);
+    --lf-accent-solid: var(--primary, #6750A4);
+    --lf-on-accent-solid: var(--onPrimary, #FFFFFF);
+    --lf-accent-container: var(--primaryContainer, #EADDFF);
+    --lf-accent-container-solid: var(--primaryContainer, #EADDFF);
+    --lf-on-accent-container: var(--onPrimaryContainer, #4F378B);
+    --lf-hero-bg: var(--primaryContainer, #EADDFF);
+    --lf-stroke: var(--outlineVariant, rgba(121, 116, 126, 0.25));
+    --lf-stroke-accent: var(--primary, #6750A4);
+    --lf-nav-bg: var(--surfaceContainer, #F3EDF7);
+}
+
+/* ---------- Material Web token mapping ---------- */
+:root {
+    --md-sys-color-primary: var(--lf-accent-solid);
+    --md-sys-color-on-primary: var(--lf-on-accent-solid);
+    --md-sys-color-primary-container: var(--lf-accent-container-solid);
+    --md-sys-color-on-primary-container: var(--lf-on-accent-container);
+    --md-sys-color-secondary: var(--lf-text-label);
+    --md-sys-color-on-secondary: var(--lf-on-accent-solid);
+    --md-sys-color-secondary-container: var(--lf-surface-high);
+    --md-sys-color-on-secondary-container: var(--lf-text);
+    --md-sys-color-tertiary: var(--lf-cyan-text);
+    --md-sys-color-on-tertiary: var(--lf-bg);
+    --md-sys-color-tertiary-container: var(--lf-accent-container-solid);
+    --md-sys-color-on-tertiary-container: var(--lf-on-accent-container);
+    --md-sys-color-error: var(--lf-danger-text);
+    --md-sys-color-on-error: var(--lf-bg);
+    --md-sys-color-error-container: var(--lf-danger-bg);
+    --md-sys-color-on-error-container: var(--lf-danger-text);
+    --md-sys-color-background: var(--lf-bg);
+    --md-sys-color-on-background: var(--lf-text);
+    --md-sys-color-surface: var(--lf-bg);
+    --md-sys-color-on-surface: var(--lf-text);
+    --md-sys-color-surface-variant: var(--lf-surface-high);
+    --md-sys-color-on-surface-variant: var(--lf-text-muted);
+    --md-sys-color-outline: var(--lf-text-muted);
+    --md-sys-color-outline-variant: var(--lf-stroke);
+    --md-sys-color-shadow: #000000;
+    --md-sys-color-scrim: #000000;
+    --md-sys-color-inverse-surface: var(--lf-text);
+    --md-sys-color-inverse-on-surface: var(--lf-bg);
+    --md-sys-color-inverse-primary: var(--lf-accent);
+    --md-sys-color-surface-bright: var(--lf-surface-high);
+    --md-sys-color-surface-dim: var(--lf-bg);
+    --md-sys-color-tonal-surface: var(--lf-surface);
+    --md-sys-color-surface-container: var(--lf-surface);
+    --md-sys-color-surface-container-lowest: var(--lf-bg);
+    --md-sys-color-surface-container-low: var(--lf-surface-low);
+    --md-sys-color-surface-container-high: var(--lf-surface-high);
+    --md-sys-color-surface-container-highest: var(--lf-surface-high);
+
+    /* Extra */
+    --md-sys-color-primary-fixed: var(--lf-logo-bg);
+    --md-sys-color-on-primary-fixed: var(--lf-logo-mark);
+
+    /* Component shapes / sizes */
+    --md-dialog-container-color: var(--lf-surface);
+    --md-dialog-container-shape: 28px;
+    --md-menu-container-color: var(--lf-surface);
+    --md-menu-container-shape: 18px;
+    --md-filled-button-container-shape: 14px;
+    --md-outlined-button-container-shape: 14px;
+    --md-text-button-container-shape: 14px;
+    --md-fab-container-shape: 20px;
+    --md-fab-container-color: var(--lf-accent-solid);
+    --md-fab-icon-color: var(--lf-on-accent-solid);
+    --md-fab-primary-container-color: var(--lf-accent-solid);
+    --md-fab-primary-icon-color: var(--lf-on-accent-solid);
+
+    /* Elastic switch (iOS / HyperOS inspired) */
+    --md-switch-track-width: 46px;
+    --md-switch-track-height: 26px;
+    --md-switch-track-outline-width: 1.5px;
+    --md-switch-selected-track-outline-width: 1.5px;
+    --md-switch-track-color: var(--lf-switch-off-bg);
+    --md-switch-track-outline-color: var(--lf-switch-off-border);
+    --md-switch-handle-color: var(--lf-switch-off-thumb);
+    --md-switch-hover-handle-color: var(--lf-switch-off-thumb);
+    --md-switch-focus-handle-color: var(--lf-switch-off-thumb);
+    --md-switch-pressed-handle-color: var(--lf-switch-off-thumb);
+    --md-switch-handle-width: 16px;
+    --md-switch-handle-height: 16px;
+    --md-switch-pressed-handle-width: 21px;
+    --md-switch-pressed-handle-height: 16px;
+    --md-switch-selected-handle-width: 18px;
+    --md-switch-selected-handle-height: 18px;
+    --md-switch-selected-pressed-handle-width: 22px;
+    --md-switch-selected-pressed-handle-height: 18px;
+    --md-switch-selected-track-color: var(--lf-accent-solid);
+    --md-switch-selected-hover-track-color: var(--lf-accent-solid);
+    --md-switch-selected-focus-track-color: var(--lf-accent-solid);
+    --md-switch-selected-pressed-track-color: var(--lf-accent-solid);
+    --md-switch-selected-track-outline-color: var(--lf-accent-solid);
+    --md-switch-selected-handle-color: var(--lf-on-accent-solid);
+    --md-switch-selected-hover-handle-color: var(--lf-on-accent-solid);
+    --md-switch-selected-focus-handle-color: var(--lf-on-accent-solid);
+    --md-switch-selected-pressed-handle-color: var(--lf-on-accent-solid);
+    --md-switch-track-outline-color: var(--lf-switch-off-border);
+}

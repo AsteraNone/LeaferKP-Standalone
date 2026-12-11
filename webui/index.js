@@ -1,3 +1,4 @@
+import { getDesign, setDesign } from './design.js'; // first: applies the saved interface style
 import '@material/web/all.js';
 import { exec, toast } from 'kernelsu-alt';
 import { setupRoute } from './route.js';
@@ -176,6 +177,29 @@ function setupAppearance() {
     });
 }
 
+// ---- Interface style: Material Design 3 <-> Leafer Fluent (previous design) ----
+function setupDesign() {
+    const row = document.getElementById('design');
+    const dialog = document.getElementById('design-dialog');
+    const label = document.getElementById('current-design');
+    const radios = dialog.querySelectorAll('md-radio[name="design"]');
+
+    const refresh = () => {
+        const d = getDesign();
+        radios.forEach(r => { r.checked = r.value === d; });
+        label.textContent = getString(d === 'fluent' ? 'design_fluent' : 'design_m3');
+    };
+    refresh();
+    row.onclick = () => { refresh(); dialog.show(); };
+    dialog.querySelector('.cancel').onclick = () => dialog.close();
+    radios.forEach(r => r.addEventListener('change', () => {
+        if (!r.checked) return;
+        setDesign(r.value);
+        refresh();
+        setTimeout(() => dialog.close(), 150);
+    }));
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
     document.querySelectorAll('[unresolved]').forEach(el => el.removeAttribute('unresolved'));
     const splash = document.getElementById('splash');
@@ -218,6 +242,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     getMaxChunkSize();
 
     await loadTranslations();
+    setupDesign();
     await Promise.all([updateStatus(), initInfo()]);
 
     excludeModule.initExcludePage();

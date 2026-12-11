@@ -23,4 +23,18 @@ Logo files live in [`assets/brand/`](./assets/brand/) (`svg/` uses `currentColor
 - If you fork and distribute a modified build, please rename it and replace the logos, so users cannot confuse your
   build with the official one.
 
-> Maintainers: edit this file if you want different terms (for example a Creative Commons license for the artwork).
+## Gallery artwork
+
+The two pictures shown on the About page (`webui/public/gallery/night-aurora.webp`, `night-lake.webp`) are licensed under
+**[Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)](https://creativecommons.org/licenses/by-nc-sa/4.0/)**,
+© 2026 Leafer contributors.
+
+- This licence applies **only to those picture files**. It does not change the licence of the code (GPL-3.0 / MIT); the
+  pictures are merely bundled with it.
+- You may share and adapt them with attribution, for non-commercial use, under the same licence.
+- If you redistribute the module commercially, or want a build under the GPL/MIT only, remove or replace the pictures
+  (edit `webui/public/gallery/manifest.json`).
+- The licence only covers what the licensor owns. If a picture contains third-party material (for example a stock
+  photograph or a character design), that part stays under its original terms.
+
+> Maintainers: edit this file if you want different terms.

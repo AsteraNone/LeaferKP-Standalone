@@ -24,7 +24,8 @@ It is a rebranded and redesigned fork of [KPatch-Next-Module](https://github.com
 - Patch / unpatch the boot image (extract → patch with `kptools` → repack → optionally flash).
 - Load, control, unload and embed KPMs; KPMs are re-loaded at every boot.
 - Per-app **Exclude** list, **Rehook syscall** switch.
-- New WebUI: Leafer palette (light/dark), floating dock, About page, optional Material You colors, 15 languages.
+- New WebUI built on **Material Design 3**: tonal Leafer-green palette (light/dark), top app bar, navigation bar, About page, optional Material You colors, 15 languages.
+- Two interface styles, switchable in *Settings > Appearance > Interface style*: **Material Design 3** (default) and **Leafer Fluent** (the previous look: mica glow, hairline cards, floating dock).
 
 ## Requirements
 
@@ -62,7 +63,7 @@ stamps the version into `module.prop`, and zips everything. GitHub Actions does 
 | Path | Content |
 | --- | --- |
 | `module/` | Magisk/KSU module files (scripts, `patch/`, banner, icon). `bin/` and `webroot/` are build outputs. |
-| `webui/` | Vite + Material Web WebUI source (`index.html`, `styles.css`, `theme.css`, `page/`, `public/gallery/`). |
+| `webui/` | Vite + Material Web WebUI source (`index.html`, `styles-m3.css` / `styles-fluent.css`, `theme-*.css`, `design.js`, `page/`, `public/gallery/`). |
 | `assets/brand/` | Logos (SVG + PNG). |
 | `docs/UPSTREAM.md` | How to sync from the upstream projects. |
 
@@ -78,7 +79,8 @@ Two random pictures are used each time the About page opens.
 - [KOWX712](https://github.com/KOWX712) — KPatch-Next-Module and its WebUI.
 - [topjohnwu/Magisk](https://github.com/topjohnwu/Magisk) — `magiskboot`.
 - [Material Web](https://github.com/material-components/material-web) and [kernelsu-alt](https://www.npmjs.com/package/kernelsu-alt).
-- The visual concept of the redesign is adapted from the ASTERA redesign mock-up.
+- The WebUI follows the [Material Design 3](https://m3.material.io/) guidelines; the layout concept is adapted from the ASTERA redesign mock-up.
+- About-page pictures (`webui/public/gallery/`) are licensed under CC BY-NC-SA 4.0, not under the code licences; see [`BRANDING.md`](./BRANDING.md).
 
 See [`NOTICE`](./NOTICE).
 
@@ -88,6 +90,7 @@ See [`NOTICE`](./NOTICE).
 | --- | --- |
 | Module (scripts, build, docs) | [GPL-3.0](./LICENSE) |
 | WebUI (`webui/`) | [MIT](./webui/LICENSE) |
+| Gallery pictures (`webui/public/gallery/*.webp`) | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) |
 | Leafer KernelPatch binaries (`kpimg`, `kptools`, `kpatch`) | GPL-2.0 — source in [LeaferKernelPatch](https://github.com/AsteraNone/LeaferKernelPatch) |
 | `magiskboot` | GPL-3.0 — [Magisk](https://github.com/topjohnwu/Magisk/blob/master/LICENSE) |
 | APatch boot scripts (`module/patch/`) | GPL-3.0 — [APatch](https://github.com/bmax121/APatch) |

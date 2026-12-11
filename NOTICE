@@ -20,4 +20,5 @@ version handling in build.sh, CI. Original copyright notices and license texts a
 The ASTERA redesign mock-up was used as a visual concept for the WebUI.
 
 "Leafer", the Leafer logos and the Leafer wordmark are NOT licensed under the GPL/MIT; see BRANDING.md.
-The generated placeholder pictures in webui/public/gallery/ are licensed like the WebUI (MIT).
+The pictures in webui/public/gallery/ (night-aurora.webp, night-lake.webp) are licensed under CC BY-NC-SA 4.0
+(https://creativecommons.org/licenses/by-nc-sa/4.0/), Copyright (C) 2026 Leafer contributors. See BRANDING.md.

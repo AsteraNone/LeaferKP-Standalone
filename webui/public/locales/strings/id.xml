@@ -87,6 +87,9 @@
     <string name="group_about">Tentang</string>
     <string name="title_system_colors">Gunakan warna sistem</string>
     <string name="desc_system_colors">Ikuti warna Material You dari aplikasi manager</string>
+    <string name="title_design">Gaya antarmuka</string>
+    <string name="design_m3">Material Design 3</string>
+    <string name="design_fluent">Leafer Fluent (sebelumnya)</string>
     <string name="title_about">Tentang</string>
     <string name="msg_copied">Tersalin</string>
     <string name="about_tagline">Implementasi standalone dari Leafer KernelPatch untuk lingkungan di luar APatch.</string>
@@ -97,4 +100,5 @@
     <string name="about_gallery">Sekadar galeri acak :)</string>
     <string name="about_credits">Kredit</string>
     <string name="about_licenses">Lisensi: Leafer KernelPatch GPL-2.0 · Leafer KP Standalone GPL-3.0 · WebUI MIT</string>
+    <string name="about_artwork">Gambar galeri: CC BY-NC-SA 4.0</string>
 </resources>
