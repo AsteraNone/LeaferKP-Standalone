@@ -1,0 +1,23 @@
+Leafer KP Standalone (Leafer SA)
+Copyright (C) 2026 Leafer contributors
+
+This project is a fork and derivative work of:
+
+1. KPatch-Next-Module  — https://github.com/KernelSU-Next/KPatch-Next-Module
+   Copyright (C) KOWX712 and contributors (module: GPL-3.0; webui/: MIT, Copyright (c) 2026 KOWX712)
+   Standalone KPM support for Magisk/KernelSU based on the KPatch-Next port by rifsxd.
+
+2. APatch boot scripts (module/patch/*.sh) — https://github.com/bmax121/APatch
+   Copyright (C) bmax121 and contributors, GPL-3.0.
+
+Bundled at build time (not stored in this repository):
+   - Leafer KernelPatch binaries (kpimg, kptools, kpatch): GPL-2.0, derived from KernelPatch (bmax121)
+     and KPatch-Next (KernelSU-Next / rifsxd). Source: the LeaferKernelPatch repository.
+   - magiskboot from Magisk (topjohnwu): GPL-3.0.
+
+Modifications by Leafer contributors (2026): rebranding (name, id, paths, strings), new WebUI design and About page,
+version handling in build.sh, CI. Original copyright notices and license texts are preserved.
+The ASTERA redesign mock-up was used as a visual concept for the WebUI.
+
+"Leafer", the Leafer logos and the Leafer wordmark are NOT licensed under the GPL/MIT; see BRANDING.md.
+The generated placeholder pictures in webui/public/gallery/ are licensed like the WebUI (MIT).

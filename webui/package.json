@@ -1,0 +1,28 @@
+{
+  "name": "leafer_kp_standalone",
+  "version": "0.0.1",
+  "description": "Leafer KP Standalone WebUI",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build --emptyOutDir"
+  },
+  "keywords": [
+    "Leafer",
+    "KernelPatch",
+    "Magisk",
+    "KernelSU",
+    "WebUI"
+  ],
+  "author": "Leafer (based on the KPatch-Next-Module WebUI by KOWX712)",
+  "license": "MIT",
+  "type": "module",
+  "devDependencies": {
+    "vite": "^7.3.1",
+    "vite-plugin-html": "^3.2.2"
+  },
+  "dependencies": {
+    "@material/web": "^2.4.1",
+    "kernelsu-alt": "^3.1.1"
+  },
+  "packageManager": "pnpm@10.28.2"
+}

@@ -1,0 +1,9 @@
+id=leafer-kp-standalone
+name=Leafer KP Standalone
+version=v0.0.1-kp0.14.0
+versionCode=1
+author=Leafer
+description=A standalone implementation of Leafer KernelPatch for outside APatch environment.
+banner=banner.png
+webuiIcon=icon.png
+updateJson=https://raw.githubusercontent.com/YOUR_GITHUB_USERNAME/LeaferKP-Standalone/main/update.json
