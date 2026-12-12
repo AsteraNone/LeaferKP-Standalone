@@ -6,6 +6,11 @@ on:
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
+  # A new Leafer KernelPatch release is picked up automatically (see docs/AUTO-RELEASE.md)
+  schedule:
+    - cron: "17 */6 * * *"
+  repository_dispatch:
+    types: [leafer-kp-release]
 
 permissions:
   contents: write
@@ -15,30 +20,69 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # tags are needed to resolve the module version
+
+      # Scheduled / dispatched runs only build when Leafer KernelPatch published a newer release
+      - name: Check for a new Leafer KernelPatch release
+        id: auto
+        if: github.event_name == 'schedule' || github.event_name == 'repository_dispatch'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash scripts/auto-release.sh
+
+      - name: Gate
+        id: gate
+        env:
+          EVENT: ${{ github.event_name }}
+          AUTO: ${{ steps.auto.outputs.release }}
+          AUTO_TAG: ${{ steps.auto.outputs.tag }}
+        run: |
+          if [[ "$EVENT" == schedule || "$EVENT" == repository_dispatch ]]; then
+            echo "build=${AUTO:-false}" >> "$GITHUB_OUTPUT"
+            echo "tag=$AUTO_TAG" >> "$GITHUB_OUTPUT"
+          else
+            echo "build=true" >> "$GITHUB_OUTPUT"
+            echo "tag=" >> "$GITHUB_OUTPUT"
+          fi
 
       - uses: pnpm/action-setup@v4
+        if: steps.gate.outputs.build == 'true'
         with:
           package_json_file: webui/package.json
 
       - uses: actions/setup-node@v4
+        if: steps.gate.outputs.build == 'true'
         with:
           node-version: 22
           cache: pnpm
           cache-dependency-path: webui/pnpm-lock.yaml
 
       - name: Build module zip
+        if: steps.gate.outputs.build == 'true'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # automatic release: the version comes from the computed next tag (no git tag exists yet)
+          LEAFER_SA_VERSION: ${{ steps.gate.outputs.tag }}
         run: bash build.sh
 
       - uses: actions/upload-artifact@v4
+        if: steps.gate.outputs.build == 'true'
         with:
           name: LeaferKP-Standalone
-          path: out/*.zip
+          path: |
+            out/*.zip
+            out/update.json
 
       - name: Publish release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: steps.gate.outputs.build == 'true' && (startsWith(github.ref, 'refs/tags/v') || steps.gate.outputs.tag != '')
         uses: softprops/action-gh-release@v2
         with:
-          name: Leafer KP Standalone ${{ github.ref_name }}
-          files: out/LeaferKP-Standalone.zip
+          tag_name: ${{ steps.gate.outputs.tag || github.ref_name }}
+          target_commitish: ${{ github.sha }}
+          name: Leafer KP Standalone ${{ steps.gate.outputs.tag || github.ref_name }}
+          body: ${{ steps.auto.outputs.core_tag != '' && format('Bundles Leafer KernelPatch {0}.', steps.auto.outputs.core_tag) || '' }}
+          generate_release_notes: true
+          files: |
+            out/LeaferKP-Standalone.zip
+            out/update.json

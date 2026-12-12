@@ -1,0 +1,529 @@
+#!/system/bin/sh
+#######################################################################################
+# leafer-kp - terminal front-end of Leafer KP Standalone ("Support: with No WebUI")
+#
+# Everything the WebUI does can be done from here, so the module is fully usable on
+# root managers that ship no WebUI (e.g. stock Magisk) - from a terminal app, adb
+# shell, or the manager's "Action" button (see action.sh).
+#
+#   su -c leafer-kp                      interactive menu (when run in a terminal)
+#   su -c "leafer-kp help"               list of commands
+#
+# GPL-3.0-or-later, part of Leafer KP Standalone. See LICENSE.
+#######################################################################################
+
+MODID="leafer-kp-standalone"
+MODDIR="/data/adb/modules/$MODID"
+LKPDIR="${LEAFER_KP_DATA:-/data/adb/leafer-kp}"   # override is for testing only
+PKGLIST="${LEAFER_KP_PACKAGES_LIST:-/data/system/packages.list}"
+
+# When started from inside a module tree (e.g. before the first reboot), use that tree.
+_self="$(cd "$(dirname "$0")" 2>/dev/null && pwd)"
+case "$_self" in
+    */cli) [ -d "${_self%/cli}/bin" ] && MODDIR="${_self%/cli}" ;;
+esac
+
+BIN="$MODDIR/bin"
+PATH="$BIN:/data/adb/ksu/bin:/data/adb/magisk:$PATH"
+export PATH
+
+CONFIG="$LKPDIR/package_config"
+KPM_DIR="$LKPDIR/kpm"
+WORK="$MODDIR/tmp"
+
+# ---------------------------------------------------------------- output helpers
+if [ -t 1 ] && [ -z "$NO_COLOR" ]; then
+    C_B="$(printf '\033[1m')"; C_G="$(printf '\033[32m')"; C_R="$(printf '\033[31m')"
+    C_Y="$(printf '\033[33m')"; C_D="$(printf '\033[2m')"; C_0="$(printf '\033[0m')"
+else
+    C_B=""; C_G=""; C_R=""; C_Y=""; C_D=""; C_0=""
+fi
+
+say()  { printf '%s\n' "$*"; }
+ok()   { printf '%s%s%s\n' "$C_G" "$*" "$C_0"; }
+warn() { printf '%s%s%s\n' "$C_Y" "$*" "$C_0"; }
+err()  { printf '%s%s%s\n' "$C_R" "$*" "$C_0" >&2; }
+die()  { err "! $*"; exit 1; }
+row()  { printf '  %s%-15s%s %s\n' "$C_D" "$1" "$C_0" "$2"; }
+
+need_root() {
+    [ "$(id -u 2>/dev/null)" = "0" ] || die "root is required. Run it as: su -c leafer-kp ${*:-}"
+}
+
+need_bin() {
+    for _b in "$@"; do
+        [ -x "$BIN/$_b" ] || [ -f "$BIN/$_b" ] || die "$BIN/$_b not found (is the module installed and the device rebooted?)"
+    done
+}
+
+prop() { sed -n "s/^$1=//p" "$MODDIR/module.prop" 2>/dev/null | head -n 1; }
+
+hex2ver() {
+    # kpatch kpver prints hex, e.g. "e00" -> 0.14.0
+    _v="$1"
+    case "$_v" in 0x*|0X*) _v="${_v#0?}" ;; esac
+    case "$_v" in ""|*[!0-9a-fA-F]*) return 1 ;; esac
+    _n=$((0x$_v))
+    printf '%d.%d.%d' $(((_n >> 16) & 255)) $(((_n >> 8) & 255)) $((_n & 255))
+}
+
+kp_working() { [ -n "$(kpatch hello 2>/dev/null)" ]; }
+
+need_working() {
+    need_bin kpatch
+    kp_working || die "KernelPatch is not running. Patch the boot image first ('leafer-kp patch') and reboot."
+}
+
+# ---------------------------------------------------------------- environment
+detect_manager() {
+    if [ -d /data/adb/ap ] && [ ! -d /data/adb/ksu ]; then
+        echo "APatch"
+    elif [ -d /data/adb/ksu ]; then
+        echo "KernelSU"
+    elif [ -d /data/adb/magisk ] || command -v magisk >/dev/null 2>&1; then
+        echo "Magisk"
+    else
+        echo "unknown"
+    fi
+}
+
+webui_hint() {
+    case "$(detect_manager)" in
+        KernelSU) echo "built into the manager (open the module, tap the WebUI button)" ;;
+        *)
+            if pm path io.github.a13e300.ksuwebui >/dev/null 2>&1; then
+                echo "KsuWebUIStandalone installed"
+            elif pm path com.dergoogler.mmrl >/dev/null 2>&1; then
+                echo "MMRL installed"
+            else
+                echo "none - use this command line instead"
+            fi
+            ;;
+    esac
+}
+
+# ---------------------------------------------------------------- status
+cmd_status() {
+    need_bin kpatch
+    say "${C_B}Leafer KP Standalone${C_0} $(prop version)"
+    row "Manager" "$(detect_manager)"
+    row "WebUI" "$(webui_hint)"
+
+    if kp_working; then
+        _kv="$(hex2ver "$(kpatch kpver 2>/dev/null)")"
+        row "Status" "${C_G}active${C_0}"
+        row "KernelPatch" "${_kv:-unknown}"
+        _num="$(kpatch kpm num 2>/dev/null)"
+        row "KPM loaded" "${_num:-0}"
+        _rh="$(kpatch rehook_status 2>/dev/null | awk '{print $NF}')"
+        row "Rehook" "${_rh:-unknown}"
+    else
+        row "Status" "${C_R}inactive${C_0} (kernel not patched, or not rebooted yet)"
+    fi
+
+    if [ -f "$BIN/kpimg" ] && [ -f "$BIN/kptools" ]; then
+        _ini="$(kptools -l -k "$BIN/kpimg" 2>/dev/null)"
+        _bv="$(printf '%s\n' "$_ini" | sed -n 's/^version=//p' | head -n 1)"
+        [ -n "$_bv" ] && row "Bundled kpimg" "$(hex2ver "$_bv")"
+    fi
+
+    _ex=0
+    [ -f "$CONFIG" ] && _ex="$(tail -n +2 "$CONFIG" | grep -c ',1,')"
+    row "Excluded apps" "$_ex"
+    _pk=0
+    [ -d "$KPM_DIR" ] && _pk="$(ls "$KPM_DIR" 2>/dev/null | grep -c '\.kpm$')"
+    row "KPM at boot" "$_pk"
+    [ -f "$MODDIR/unresolved" ] && warn "  ! last boot: KernelPatch did not respond (kernel probably not patched)"
+    return 0
+}
+
+# ---------------------------------------------------------------- KPM
+kpm_file_name() {
+    # prints the KPM name read from the .kpm file
+    kptools -l -M "$1" 2>/dev/null | sed -n 's/^name=//p' | head -n 1
+}
+
+cmd_kpm() {
+    _sub="${1:-list}"; [ $# -gt 0 ] && shift
+    case "$_sub" in
+        list|ls)
+            need_working
+            _n=0
+            for _m in $(kpatch kpm list 2>/dev/null); do
+                _n=$((_n + 1))
+                _info="$(kpatch kpm info "$_m" 2>/dev/null)"
+                _ver="$(printf '%s\n' "$_info" | sed -n 's/^version=//p' | head -n 1)"
+                _aut="$(printf '%s\n' "$_info" | sed -n 's/^author=//p' | head -n 1)"
+                _boot=""; [ -f "$KPM_DIR/$_m.kpm" ] && _boot=" ${C_D}[loads at boot]${C_0}"
+                say "${C_B}$_m${C_0} ${_ver:+v$_ver }${_aut:+by $_aut}$_boot"
+            done
+            [ "$_n" -eq 0 ] && say "(no KPM loaded)"
+            ;;
+        info)
+            [ -n "$1" ] || die "usage: leafer-kp kpm info <name|file.kpm>"
+            need_bin kptools
+            if [ -f "$1" ]; then
+                kptools -l -M "$1"
+            else
+                need_working
+                kpatch kpm info "$1"
+            fi
+            ;;
+        load)
+            # leafer-kp kpm load <file.kpm> [--no-boot] [--args "..."]
+            [ -n "$1" ] || die "usage: leafer-kp kpm load <file.kpm> [--no-boot]"
+            _f="$1"; shift; _boot=1; _args=""
+            while [ $# -gt 0 ]; do
+                case "$1" in
+                    --no-boot) _boot=0 ;;
+                    --args) shift; _args="$1" ;;
+                    *) die "unknown option: $1" ;;
+                esac
+                shift
+            done
+            [ -f "$_f" ] || die "$_f: no such file"
+            need_working; need_bin kptools
+            _name="$(kpm_file_name "$_f")"
+            [ -n "$_name" ] || die "$_f is not a valid KPM"
+            if kpatch kpm load "$_f" ${_args:+"$_args"}; then
+                ok "- Loaded $_name"
+                if [ "$_boot" = 1 ]; then
+                    mkdir -p "$KPM_DIR"
+                    cp -f "$_f" "$KPM_DIR/$_name.kpm" && say "- It will be loaded again at every boot (use --no-boot to skip)"
+                fi
+            else
+                die "failed to load $_name"
+            fi
+            ;;
+        unload|rm)
+            [ -n "$1" ] || die "usage: leafer-kp kpm unload <name>"
+            need_working
+            rm -f "$KPM_DIR/$1.kpm"
+            kpatch kpm unload "$1" && ok "- Unloaded $1" || die "failed to unload $1"
+            ;;
+        forget)
+            [ -n "$1" ] || die "usage: leafer-kp kpm forget <name>"
+            rm -f "$KPM_DIR/$1.kpm" && say "- $1 will no longer load at boot"
+            ;;
+        ctl|ctl0)
+            [ -n "$2" ] || die "usage: leafer-kp kpm ctl <name> <control-args>"
+            need_working
+            _name="$1"; shift
+            kpatch kpm ctl0 "$_name" "$*"
+            ;;
+        *) die "unknown kpm command: $_sub (list, info, load, unload, forget, ctl)" ;;
+    esac
+}
+
+# ---------------------------------------------------------------- exclude list
+# package_config: "pkg,exclude,allow,uid" - same file/format as the WebUI & service.sh.
+cfg_init() {
+    mkdir -p "$LKPDIR"
+    [ -f "$CONFIG" ] || echo "pkg,exclude,allow,uid" > "$CONFIG"
+}
+
+app_id_of() {
+    # $1=package -> app id (uid without the user part)
+    _id="$(grep "^$1 " "$PKGLIST" 2>/dev/null | head -n 1 | cut -d' ' -f2)"
+    if [ -z "$_id" ]; then
+        _id="$(cmd package list packages -U "$1" 2>/dev/null | sed -n "s/^package:$1 uid:\([0-9]*\).*/\1/p" | head -n 1)"
+    fi
+    [ -n "$_id" ] && echo $((_id % 100000))
+}
+
+cmd_exclude() {
+    _sub="${1:-list}"; [ $# -gt 0 ] && shift
+    case "$_sub" in
+        list|ls)
+            if [ ! -f "$CONFIG" ] || [ "$(tail -n +2 "$CONFIG" | grep -c ',1,')" = 0 ]; then
+                say "(no excluded app)"; return 0
+            fi
+            tail -n +2 "$CONFIG" | while IFS=, read -r _p _e _a _u; do
+                [ "$_e" = "1" ] && say "$_p  ${C_D}(uid $_u)${C_0}"
+            done
+            ;;
+        add)
+            [ -n "$1" ] || die "usage: leafer-kp exclude add <package> [--user N]"
+            _pkg="$1"; shift; _user=0
+            [ "$1" = "--user" ] && _user="${2:-0}"
+            _id="$(app_id_of "$_pkg")"
+            [ -n "$_id" ] || die "package '$_pkg' not found (check 'pm list packages')"
+            cfg_init
+            if ! grep -q "^$_pkg,1,0,$_id\$" "$CONFIG"; then
+                echo "$_pkg,1,0,$_id" >> "$CONFIG"
+            fi
+            if kp_working; then
+                kpatch exclude_set $((_user * 100000 + _id)) 1 >/dev/null 2>&1
+                ok "- Excluded $_pkg (applied now and at every boot)"
+            else
+                ok "- Excluded $_pkg (will apply at next boot - KernelPatch is not running now)"
+            fi
+            ;;
+        remove|rm|del)
+            [ -n "$1" ] || die "usage: leafer-kp exclude remove <package> [--user N]"
+            _pkg="$1"; shift; _user=0
+            [ "$1" = "--user" ] && _user="${2:-0}"
+            [ -f "$CONFIG" ] || die "nothing to remove"
+            _id="$(app_id_of "$_pkg")"
+            grep -v "^$_pkg," "$CONFIG" > "$CONFIG.tmp"; cat "$CONFIG.tmp" > "$CONFIG"; rm -f "$CONFIG.tmp"
+            [ -n "$_id" ] && kp_working && kpatch exclude_set $((_user * 100000 + _id)) 0 >/dev/null 2>&1
+            ok "- Removed $_pkg from the exclude list"
+            ;;
+        apply)
+            need_working
+            [ -f "$CONFIG" ] || die "no exclude list yet"
+            _c=0
+            tail -n +2 "$CONFIG" | while IFS=, read -r _p _e _a _u; do
+                [ "$_e" = "1" ] || continue
+                _uid="$(grep "^$_p $_u" "$PKGLIST" | cut -d' ' -f2)"
+                [ -z "$_uid" ] && _uid="$(grep "^$_p " "$PKGLIST" | cut -d' ' -f2)"
+                [ -n "$_uid" ] && kpatch exclude_set "$_uid" 1 >/dev/null 2>&1 && say "- $_p"
+            done
+            ;;
+        set)
+            [ -n "$2" ] || die "usage: leafer-kp exclude set <uid> <0|1>"
+            need_working
+            kpatch exclude_set "$1" "$2"
+            ;;
+        *) die "unknown exclude command: $_sub (list, add, remove, apply, set)" ;;
+    esac
+}
+
+# ---------------------------------------------------------------- rehook
+cmd_rehook() {
+    _sub="${1:-status}"
+    case "$_sub" in
+        status)
+            need_working
+            kpatch rehook_status
+            ;;
+        enable|disable)
+            need_working
+            kpatch rehook "$_sub" && mkdir -p "$LKPDIR" && echo "$_sub" > "$LKPDIR/rehook" \
+                && ok "- Rehook $_sub""d (kept across reboots)" \
+                || die "could not change rehook mode"
+            [ -f "$MODDIR/status.sh" ] && sh "$MODDIR/status.sh" >/dev/null 2>&1 &
+            ;;
+        *) die "usage: leafer-kp rehook [status|enable|disable]" ;;
+    esac
+}
+
+# ---------------------------------------------------------------- boot image
+q() { printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"; }
+
+boot_device() {
+    # prints "<slot> <device>" ; honours --image / --next-slot
+    [ -n "$IMAGE" ] && return 0
+    _out="$(sh "$MODDIR/patch/boot_extract.sh" "$NEXT_SLOT" 2>&1)" || { err "$_out"; return 1; }
+    BOOT_SLOT="$(printf '%s\n' "$_out" | sed -n 's/^SLOT=//p' | head -n 1)"
+    IMAGE="$(printf '%s\n' "$_out" | sed -n 's/^BOOTIMAGE=//p' | head -n 1)"
+    [ -n "$IMAGE" ] || return 1
+}
+
+prepare_work() {
+    mkdir -p "$WORK"
+    # work directory is private to this run
+    ls "$WORK" 2>/dev/null | while read -r _f; do rm -rf "${WORK:?}/$_f"; done
+    cp -f "$BIN/kpimg" "$WORK/kpimg"
+}
+
+cleanup_work() { cd / && rm -rf "$WORK"; }
+
+cmd_bootinfo() {
+    need_root bootinfo; need_bin kptools magiskboot
+    IMAGE=""; NEXT_SLOT=""
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --image) shift; IMAGE="$1" ;;
+            --next-slot) NEXT_SLOT=true ;;
+            *) die "unknown option: $1" ;;
+        esac
+        shift
+    done
+    boot_device || die "can't locate the boot image (use --image /path/to/boot.img)"
+    prepare_work; cd "$WORK" || die "cannot enter $WORK"
+    say "- Boot image: $IMAGE"
+    magiskboot unpack "$IMAGE" >/dev/null 2>&1 || { cleanup_work; die "unpack failed"; }
+    kptools -l -i kernel
+    _rc=$?
+    cleanup_work
+    return $_rc
+}
+
+cmd_patch() {
+    # leafer-kp patch [--image F] [--next-slot] [--flash | --save] [--kpm F [--kpm-args A] [--kpm-event E]]... [--keep NAME]...
+    need_root patch; need_bin kptools kpimg magiskboot
+    IMAGE=""; NEXT_SLOT=""; FLASH=false; ACC=""; CUR=""; YES=0
+    flush_kpm() { [ -n "$CUR" ] && ACC="$ACC$CUR -T kpm"; CUR=""; }
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --image) shift; IMAGE="$1" ;;
+            --next-slot) NEXT_SLOT=true ;;
+            --flash) FLASH=true ;;
+            --save) FLASH=false ;;
+            -y|--yes) YES=1 ;;
+            --kpm)
+                shift; [ -f "$1" ] || die "$1: no such file"
+                case "$1" in /*) _p="$1" ;; *) _p="$PWD/$1" ;; esac
+                flush_kpm; CUR=" -M $(q "$_p")"
+                ;;
+            --keep) shift; [ -n "$1" ] || die "--keep needs a KPM name"; flush_kpm; CUR=" -E $(q "$1")" ;;
+            --kpm-args)  shift; [ -n "$CUR" ] || die "--kpm-args must follow --kpm or --keep"; CUR="$CUR -A $(q "$1")" ;;
+            --kpm-event) shift; [ -n "$CUR" ] || die "--kpm-event must follow --kpm or --keep"; CUR="$CUR -V $(q "$1")" ;;
+            *) die "unknown option: $1" ;;
+        esac
+        shift
+    done
+    flush_kpm
+
+    boot_device || die "can't locate the boot image (use --image /path/to/boot.img)"
+    say "- Target: $IMAGE   flash: $FLASH"
+    if [ "$FLASH" = true ] && [ "$YES" != 1 ] && [ -t 0 ]; then
+        printf 'Flash the patched image now? [y/N] '; read -r _a
+        case "$_a" in y|Y|yes) ;; *) die "aborted" ;; esac
+    fi
+
+    prepare_work; cd "$WORK" || die "cannot enter $WORK"
+    eval "set -- $ACC"
+    sh "$MODDIR/patch/boot_patch.sh" "$IMAGE" "$FLASH" "$@"
+    _rc=$?
+    cleanup_work
+    if [ $_rc -eq 0 ]; then
+        [ "$FLASH" = true ] && ok "- Done. Reboot to activate KernelPatch: leafer-kp reboot" \
+                            || say "- Image saved. Flash it with fastboot/recovery, or re-run with --flash."
+    fi
+    return $_rc
+}
+
+cmd_unpatch() {
+    need_root unpatch; need_bin kptools magiskboot
+    IMAGE=""; NEXT_SLOT=""; YES=0
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --image) shift; IMAGE="$1" ;;
+            --next-slot) NEXT_SLOT=true ;;
+            -y|--yes) YES=1 ;;
+            *) die "unknown option: $1" ;;
+        esac
+        shift
+    done
+    boot_device || die "can't locate the boot image (use --image /path/to/boot.img)"
+    say "- Target: $IMAGE"
+    if [ "$YES" != 1 ] && [ -t 0 ]; then
+        printf 'Remove KernelPatch from this boot image and flash it? [y/N] '; read -r _a
+        case "$_a" in y|Y|yes) ;; *) die "aborted" ;; esac
+    fi
+    prepare_work; cd "$WORK" || die "cannot enter $WORK"
+    sh "$MODDIR/patch/boot_unpatch.sh" "$IMAGE"
+    _rc=$?
+    cleanup_work
+    [ $_rc -eq 0 ] && ok "- Done. Reboot to apply: leafer-kp reboot"
+    return $_rc
+}
+
+cmd_reboot() {
+    need_root reboot
+    if [ -t 0 ] && [ "$1" != "-y" ]; then
+        printf 'Reboot now? [y/N] '; read -r _a
+        case "$_a" in y|Y|yes) ;; *) die "aborted" ;; esac
+    fi
+    /system/bin/svc power reboot || /system/bin/reboot
+}
+
+# ---------------------------------------------------------------- misc
+cmd_version() {
+    say "$(prop name) $(prop version) (versionCode $(prop versionCode))"
+}
+
+cmd_help() {
+    cat <<EOF
+${C_B}leafer-kp${C_0} - Leafer KP Standalone, terminal edition ("Support: with No WebUI")
+
+${C_B}Usage:${C_0}  su -c "leafer-kp <command> [options]"      (or: su -c leafer-kp  for the menu)
+
+  status                          module / KernelPatch / KPM / rehook summary
+  kpm list                        loaded KPMs
+  kpm info <name|file.kpm>        details of a loaded KPM or of a .kpm file
+  kpm load <file.kpm> [--no-boot] [--args "..."]
+                                  load a KPM now (and again at every boot unless --no-boot)
+  kpm unload <name>               unload a KPM and stop loading it at boot
+  kpm forget <name>               only stop loading it at boot
+  kpm ctl <name> <args>           send a control command to a loaded KPM
+  exclude list                    apps excluded from root detection
+  exclude add <package>           exclude an app (applied now and at boot)  [--user N]
+  exclude remove <package>        remove an app from the list               [--user N]
+  exclude apply                   re-apply the whole list now
+  rehook [status|enable|disable]  syscall rehook mode
+  bootinfo [--image F]            show kernel / embedded KPM info of the boot image
+  patch [--image F] [--next-slot] [--flash|--save]
+        [--kpm F [--kpm-args A] [--kpm-event E]]...  [--keep NAME]...
+                                  patch the boot image with the bundled kpimg
+                                  (--flash writes it to the device, --save stores it in Download)
+                                  (--keep re-embeds a KPM that is already inside the image)
+  unpatch [--image F] [--next-slot]
+                                  remove KernelPatch from the boot image and flash it
+  reboot                          reboot the device
+  menu                            interactive menu
+  version | help
+
+Data: $LKPDIR     Module: $MODDIR
+EOF
+}
+
+# ---------------------------------------------------------------- interactive menu
+cmd_menu() {
+    [ -t 0 ] || die "menu needs a terminal. Use 'leafer-kp help' for the commands."
+    while :; do
+        say ""
+        say "${C_B}Leafer KP Standalone${C_0} - menu"
+        say "  1) Status"
+        say "  2) KPM: list"
+        say "  3) KPM: load a .kpm file"
+        say "  4) KPM: unload"
+        say "  5) Exclude list"
+        say "  6) Exclude: add app"
+        say "  7) Exclude: remove app"
+        say "  8) Rehook: enable / disable"
+        say "  9) Patch boot image (bundled kpimg)"
+        say " 10) Unpatch boot image"
+        say " 11) Reboot"
+        say "  0) Quit"
+        printf '> '; read -r _c || break
+        case "$_c" in
+            1) cmd_status ;;
+            2) cmd_kpm list ;;
+            3) printf 'Path of the .kpm file: '; read -r _f; [ -n "$_f" ] && cmd_kpm load "$_f" ;;
+            4) cmd_kpm list; printf 'Name to unload: '; read -r _f; [ -n "$_f" ] && cmd_kpm unload "$_f" ;;
+            5) cmd_exclude list ;;
+            6) printf 'Package name: '; read -r _f; [ -n "$_f" ] && cmd_exclude add "$_f" ;;
+            7) cmd_exclude list; printf 'Package name: '; read -r _f; [ -n "$_f" ] && cmd_exclude remove "$_f" ;;
+            8) cmd_rehook status; printf 'enable / disable (empty = cancel): '; read -r _f
+               case "$_f" in enable|disable) cmd_rehook "$_f" ;; esac ;;
+            9) printf 'Write the patched image to the device? [y/N] '; read -r _f
+               case "$_f" in y|Y) (cmd_patch --flash -y) ;; *) (cmd_patch --save) ;; esac ;;
+            10) (cmd_unpatch) ;;
+            11) cmd_reboot ;;
+            0|q|Q|exit) break ;;
+            *) warn "?" ;;
+        esac
+    done
+}
+
+# ---------------------------------------------------------------- dispatch
+# (subshell commands: patch/unpatch call exit-prone helpers; menu uses subshells for them)
+_cmd="${1:-}"; [ $# -gt 0 ] && shift
+case "$_cmd" in
+    "")                 if [ -t 0 ] && [ -t 1 ]; then need_root; cmd_menu; else cmd_status; fi ;;
+    status|st)          cmd_status "$@" ;;
+    kpm|kpms)           need_root kpm; cmd_kpm "$@" ;;
+    exclude|ex)         need_root exclude; cmd_exclude "$@" ;;
+    rehook)             need_root rehook; cmd_rehook "$@" ;;
+    bootinfo)           cmd_bootinfo "$@" ;;
+    patch)              cmd_patch "$@" ;;
+    unpatch)            cmd_unpatch "$@" ;;
+    reboot)             cmd_reboot "$@" ;;
+    menu)               need_root; cmd_menu ;;
+    version|-v|--version) cmd_version ;;
+    help|-h|--help)     cmd_help ;;
+    *)                  err "unknown command: $_cmd"; cmd_help >&2; exit 2 ;;
+esac

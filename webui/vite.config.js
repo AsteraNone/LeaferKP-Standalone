@@ -16,6 +16,12 @@ function readProps() {
 }
 const props = readProps();
 
+// build.sh resolves the versions automatically (git tag, latest Leafer KernelPatch release) and passes them in
+// as environment variables. version.properties is only the fallback for local builds.
+const env = process.env;
+const kpRepo = env.LEAFER_KP_REPO || props['leafer-kp-repo'] || 'AsteraNone/LeaferKernelPatch';
+const saRepo = env.LEAFER_SA_REPO || (kpRepo.split('/')[0] + '/LeaferKP-Standalone');
+
 export default defineConfig({
     base: './',
     build: {
@@ -23,10 +29,10 @@ export default defineConfig({
         chunkSizeWarningLimit: 900, // both interface styles are bundled
     },
     define: {
-        __LEAFER_SA_VERSION__: JSON.stringify(props['module-version'] || '0.0.1'),
-        __LEAFER_KP_VERSION__: JSON.stringify(props['kernelpatch-version'] || '0.14.0'),
-        __LEAFER_KP_REPO__: JSON.stringify(props['leafer-kp-repo'] || 'AsteraNone/LeaferKernelPatch'),
-        __LEAFER_SA_REPO__: JSON.stringify((props['leafer-kp-repo'] || 'AsteraNone/LeaferKernelPatch').split('/')[0] + '/LeaferKP-Standalone'),
+        __LEAFER_SA_VERSION__: JSON.stringify(env.LEAFER_SA_VERSION || props['module-version'] || '0.0.1'),
+        __LEAFER_KP_VERSION__: JSON.stringify(env.LEAFER_KP_VERSION || props['kernelpatch-version'] || '0.14.0'),
+        __LEAFER_KP_REPO__: JSON.stringify(kpRepo),
+        __LEAFER_SA_REPO__: JSON.stringify(saRepo),
     },
     plugins: [
         createHtmlPlugin({

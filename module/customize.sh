@@ -23,6 +23,8 @@ if [ -d "/data/adb/modules/KPatch-Next-014" ] && [ ! -f "/data/adb/modules/KPatc
 fi
 
 set_perm_recursive "$MODPATH/bin" 0 2000 0755 0755
+set_perm_recursive "$MODPATH/cli" 0 2000 0755 0755
+set_perm_recursive "$MODPATH/system/bin" 0 2000 0755 0755 u:object_r:system_file:s0
 
 mkdir -p "$LKPDIR"
 
@@ -41,8 +43,20 @@ fi
 cp "$MODPATH/module.prop" "$MODPATH/module.prop.bak"
 
 # Hot update webui, patch scripts and binaries
-mkdir -p "$MODDIR/webroot" "$MODDIR/bin" "$MODDIR/patch"
-rm -rf "$MODDIR/webroot"/* "$MODDIR/bin"/* "$MODDIR/patch"/*
+mkdir -p "$MODDIR/webroot" "$MODDIR/bin" "$MODDIR/patch" "$MODDIR/cli"
+rm -rf "$MODDIR/webroot"/* "$MODDIR/bin"/* "$MODDIR/patch"/* "$MODDIR/cli"/*
 cp -Lrf "$MODPATH/webroot"/* "$MODDIR/webroot"
 cp -Lrf "$MODPATH/bin"/* "$MODDIR/bin"
 cp -Lrf "$MODPATH/patch"/* "$MODDIR/patch"
+cp -Lrf "$MODPATH/cli"/* "$MODDIR/cli"
+chmod 0755 "$MODDIR/cli"/* 2>/dev/null
+
+# How to manage it (the WebUI is optional)
+ui_print "- Manage it with:"
+if [ "$KSU" = "true" ] || [ -n "$KSU_VER_CODE" ]; then
+    ui_print "  * WebUI (open the module in the manager), or"
+else
+    ui_print "  * a WebUI host app (KsuWebUIStandalone / MMRL), or"
+fi
+ui_print "  * No WebUI needed: tap \"Action\" for the status, or run"
+ui_print "    'su -c leafer-kp' in a terminal (after reboot)."

@@ -10,7 +10,7 @@ KernelSU-Next/KPatch-Next + bmax121/KernelPatch ──► Leafer KernelPatch  �
 
 | Area | Files |
 | --- | --- |
-| Identity | `module/module.prop`, `update.json`, `version.properties`, `build.sh` |
+| Identity | `module/module.prop`, `version.properties`, `build.sh` (generates `update.json`) |
 | Paths / ids | `module/{customize,action,service,status,post-fs-data,uninstall}.sh`, `webui/index.js` (`modDir`, `persistDir`), `localStorage` keys `leafer-kp_*` |
 | UI | `webui/{index.html,styles.css,theme.css,route.js,about.js,brand.js}`, `webui/brand/`, `webui/public/gallery/`, new strings in `webui/public/locales/strings/{en,id}.xml` |
 | Docs / CI | `README.md`, `NOTICE`, `BRANDING.md`, `CHANGELOG.md`, `docs/`, `.github/` |
@@ -32,8 +32,8 @@ Expect conflicts in `module/*.sh`, `webui/index.html`, `webui/styles.css`, `webu
 2. **Markup / CSS**: keep Leafer's files, and port upstream's new elements/ids by hand — the JS finds elements by id, so
    a new upstream id must exist in `index.html`.
 3. New strings: add the key to `en.xml` (and `id.xml`); other languages fall back to English.
-4. Version bump of KernelPatch: change `kernelpatch-version` and, if needed, `leafer-kp` in `version.properties`
-   once the matching Leafer KernelPatch release exists.
+4. Version bump of KernelPatch: publish the matching Leafer KernelPatch release, then re-run the module build. With
+   `leafer-kp="latest"` the version is picked up automatically (pin a tag in `version.properties` to freeze it).
 
 Quick leftovers check:
 

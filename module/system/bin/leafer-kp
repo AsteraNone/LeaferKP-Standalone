@@ -1,0 +1,4 @@
+#!/system/bin/sh
+# Thin launcher so that "su -c leafer-kp" works from any terminal app / adb shell.
+# (Magisk / KernelSU mount this file into /system/bin when the module is enabled.)
+exec sh /data/adb/modules/leafer-kp-standalone/cli/leafer-kp "$@"
