@@ -1,0 +1,122 @@
+#!/sbin/sh
+#######################################################################################
+# Leafer KP Rescue - flash this zip in a custom recovery (TWRP, OrangeFox, ...) when the
+# device cannot boot and the module could not help (kernel dies before Android starts).
+#
+# The file "mode" inside the zip selects what happens:
+#   restore : flash back the known-good boot image saved by bootloop protection
+#             (/data/adb/leafer-kp/bootloop/good.img). Needs /data to be mountable.
+#   unpatch : remove KernelPatch from the CURRENT boot image (kptools -u). Needs nothing
+#             from /data, so it also works when /data cannot be mounted in recovery.
+#
+# GPL-3.0-or-later, part of Leafer KP Standalone.
+#######################################################################################
+
+umask 022
+OUTFD="$2"
+ZIPFILE="$3"
+BOOTMODE=false
+TMPDIR="${LEAFER_RESCUE_TMP:-/tmp/leafer-rescue}"
+DATA_ADB="${LEAFER_RESCUE_DATA:-/data/adb/leafer-kp}"
+GOOD_DIR="$DATA_ADB/bootloop"
+
+say() { printf 'ui_print %s\nui_print\n' "$1" >> "/proc/self/fd/$OUTFD" 2>/dev/null || echo "$1"; }
+fail() { say "! $1"; exit 1; }
+
+say "*********************************"
+say " Leafer KP Rescue"
+say "*********************************"
+
+# ---- extract ----
+rm -rf "$TMPDIR"; mkdir -p "$TMPDIR/work"
+command -v unzip >/dev/null 2>&1 || fail "unzip is not available in this recovery"
+command -v sha256sum >/dev/null 2>&1 || fail "sha256sum is not available in this recovery"
+unzip -o "$ZIPFILE" -x 'META-INF/*' -d "$TMPDIR" >/dev/null 2>&1 || fail "cannot unzip $ZIPFILE"
+MODE="$(cat "$TMPDIR/mode" 2>/dev/null)"
+[ -f "$TMPDIR/patch/util_functions.sh" ] || fail "damaged zip (util_functions.sh missing)"
+
+# util_functions.sh brings find_block, flash_image, get_current_slot, find_boot_image, grep_prop
+. "$TMPDIR/patch/util_functions.sh"
+# (its ui_print is not used here; "say" above talks to the recovery directly)
+
+# ---- boot partition of the active slot ----
+if [ -n "$LEAFER_RESCUE_BOOTDEV" ]; then   # test hook
+    BOOTIMAGE="$LEAFER_RESCUE_BOOTDEV"; SLOT="$LEAFER_RESCUE_SLOT"
+else
+    SLOT=""; BOOTIMAGE=""
+    get_current_slot >/dev/null 2>&1
+    find_boot_image >/dev/null 2>&1
+fi
+[ -e "$BOOTIMAGE" ] || fail "cannot find the boot partition"
+say "- Boot partition: $BOOTIMAGE  (slot: ${SLOT:-none})"
+say "- Mode: $MODE"
+
+# ---- /data (the module keeps its files in /data/adb, which recoveries can usually read) ----
+data_ready() {
+    [ -d "$GOOD_DIR" ] && return 0
+    mount /data >/dev/null 2>&1
+    [ -d "$GOOD_DIR" ]
+}
+
+# best-effort fingerprint of the installed system (only if the recovery has it mounted)
+system_fingerprint() {
+    for _p in /system/build.prop /system/system/build.prop /system_root/system/build.prop; do
+        [ -f "$_p" ] && { grep_prop ro.build.fingerprint "$_p"; return; }
+    done
+}
+
+# state left for the module: boot counter reset, KPMs quarantined, a notice
+after_rescue() { # <text>
+    [ -d "$DATA_ADB" ] || return 0
+    mkdir -p "$GOOD_DIR/quarantine/kpm"
+    echo 0 > "$GOOD_DIR/count"
+    rm -f "$GOOD_DIR/restored"
+    for _f in "$DATA_ADB"/kpm/*.kpm; do [ -f "$_f" ] && mv -f "$_f" "$GOOD_DIR/quarantine/kpm/"; done
+    [ -f "$DATA_ADB/rehook" ] && mv -f "$DATA_ADB/rehook" "$GOOD_DIR/quarantine/rehook"
+    echo "$(date '+%Y-%m-%d %H:%M') $1" > "$GOOD_DIR/last-event"
+    say "- KPMs and the rehook setting were moved to quarantine (leafer-kp bootloop unquarantine)"
+}
+
+case "$MODE" in
+restore)
+    data_ready || fail "/data is not readable here (encrypted and not unlocked in this recovery?). Unlock /data in the recovery and flash again, or flash LeaferKP-Rescue-Unpatch.zip instead."
+    [ -f "$GOOD_DIR/good.img" ] && [ -f "$GOOD_DIR/good.meta" ] || fail "no known-good boot image was saved (bootloop protection had no confirmed boot yet). Flash LeaferKP-Rescue-Unpatch.zip instead."
+    meta() { sed -n "s/^$1=//p" "$GOOD_DIR/good.meta" | head -n 1; }
+
+    say "- Saved image: slot $(meta slot), $(($(meta size) / 1048576)) MB"
+    [ "$(sha256sum "$GOOD_DIR/good.img" | cut -d' ' -f1)" = "$(meta sha256)" ] || fail "the saved image is damaged (checksum mismatch)"
+    [ "$(meta slot)" = "${SLOT:-none}" ] || fail "the saved image is from slot $(meta slot) but this recovery is on slot ${SLOT:-none}. Reboot the recovery into the slot that fails to boot, or use the Unpatch zip."
+    _fp="$(system_fingerprint)"
+    if [ -n "$_fp" ]; then
+        [ "$_fp" = "$(meta fingerprint)" ] || fail "the firmware changed since the image was saved (system update?). Flashing it would downgrade the kernel. Use the Unpatch zip or your stock boot.img."
+        say "- Firmware matches the saved image"
+    else
+        say "- (could not read the installed firmware version here - continuing, the slot matches)"
+    fi
+    _isz="$(meta size)"; _dsz="$(blockdev --getsize64 "$BOOTIMAGE" 2>/dev/null || wc -c < "$BOOTIMAGE")"
+    [ "$_isz" -le "$_dsz" ] 2>/dev/null || fail "the saved image does not fit the boot partition"
+
+    say "- Flashing the known-good boot image ..."
+    flash_image "$GOOD_DIR/good.img" "$BOOTIMAGE" || fail "flashing failed"
+    sync
+    [ "$(sha256sum "$BOOTIMAGE" | cut -d' ' -f1)" = "$(meta sha256)" ] || fail "verification after flashing failed - flash your stock boot.img from fastboot"
+    after_rescue "restored the known-good boot image from recovery"
+    say "- Done. Reboot the system."
+    ;;
+unpatch)
+    [ -x "$TMPDIR/bin/kptools" ] || chmod 755 "$TMPDIR"/bin/* 2>/dev/null
+    PATH="$TMPDIR/bin:$PATH"; export PATH
+    say "- Removing KernelPatch from the current boot image ..."
+    cd "$TMPDIR/work" || fail "work dir"
+    # boot_unpatch.sh: unpack, check, kptools -u, repack, flash (same script the module uses)
+    sh "$TMPDIR/patch/boot_unpatch.sh" "$BOOTIMAGE" >&2 || fail "unpatching failed (see the recovery log). If the image is not patched there is nothing to remove."
+    data_ready >/dev/null 2>&1 && after_rescue "KernelPatch was removed from the boot image from recovery"
+    say "- Done. Reboot the system."
+    ;;
+*)
+    fail "unknown mode '$MODE' (damaged zip)"
+    ;;
+esac
+
+rm -rf "$TMPDIR"
+exit 0

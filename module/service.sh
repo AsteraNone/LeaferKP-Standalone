@@ -6,14 +6,29 @@ PATH="$MODDIR/bin:$PATH"
 CONFIG="$KPNDIR/package_config"
 REHOOK="$(cat $KPNDIR/rehook 2>/dev/null)"
 
+# Bootloop protection: confirm the boot (runs in the background, independent of KernelPatch)
+if [ -f "$MODDIR/patch/bootloop.sh" ]; then
+    ( BL_MODDIR="$MODDIR"; . "$MODDIR/patch/bootloop.sh"; bl_mark_good ) >/dev/null 2>&1 &
+fi
+
 if [ -z "$(kpatch hello)" ]; then
     touch "$MODDIR/unresolved"
     exit 0
 fi
 
+# Boot log: a KPM that fails to load is KEPT (a temporary failure must not cost the user the file)
+mkdir -p "$KPNDIR"
+LOG="$KPNDIR/boot.log"
+: > "$LOG"
+log() { echo "$(date '+%Y-%m-%d %H:%M:%S') $*" >> "$LOG"; }
+
 for kpm in $KPNDIR/kpm/*.kpm; do
     [ -s "$kpm" ] || continue
-    kpatch kpm load "$kpm" || rm -f "$kpm"
+    if out="$(kpatch kpm load "$kpm" 2>&1)"; then
+        log "OK     $kpm"
+    else
+        log "FAILED $kpm: $out"
+    fi
 done
 
 if [ -n "$REHOOK" ]; then
@@ -33,9 +48,9 @@ done
 tail -n +2 "$CONFIG" | while IFS=, read -r pkg exclude allow uid; do
     if [ "$exclude" = "1" ]; then
         # priotize uid if exists
-        UID=$(grep "^$pkg $uid" /data/system/packages.list | cut -d' ' -f2)
+        APPID=$(grep "^$pkg $uid" /data/system/packages.list | cut -d' ' -f2)
         # fallback to package name based
-        [ -z "$UID" ] && UID=$(grep "^$pkg " /data/system/packages.list | cut -d' ' -f2)
-        [ -n "$UID" ] && kpatch exclude_set "$UID" 1
+        [ -z "$APPID" ] && APPID=$(grep "^$pkg " /data/system/packages.list | cut -d' ' -f2)
+        [ -n "$APPID" ] && kpatch exclude_set "$APPID" 1
     fi
 done

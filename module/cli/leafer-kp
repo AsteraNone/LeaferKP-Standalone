@@ -133,11 +133,28 @@ cmd_status() {
     _pk=0
     [ -d "$KPM_DIR" ] && _pk="$(ls "$KPM_DIR" 2>/dev/null | grep -c '\.kpm$')"
     row "KPM at boot" "$_pk"
+    if [ -f "$LKPDIR/boot.log" ]; then
+        _fail="$(grep -c ' FAILED ' "$LKPDIR/boot.log")"
+        [ "$_fail" -gt 0 ] && warn "  ! $_fail KPM failed to load at boot (kept on disk) - see: leafer-kp log"
+    fi
+    if [ -f "$LKPDIR/bootloop/disabled" ]; then
+        row "Bootloop guard" "off"
+    else
+        if [ -f "$LKPDIR/bootloop/good.img" ]; then row "Bootloop guard" "on (known-good boot image saved)"
+        else row "Bootloop guard" "on (no boot image saved yet)"; fi
+        [ -f "$LKPDIR/bootloop/last-event" ] && warn "  ! $(cat "$LKPDIR/bootloop/last-event")"
+    fi
     [ -f "$MODDIR/unresolved" ] && warn "  ! last boot: KernelPatch did not respond (kernel probably not patched)"
     return 0
 }
 
 # ---------------------------------------------------------------- KPM
+safe_name() {
+    # file-system safe key for a KPM name (no slashes/quotes); mirrors fileKey() in the WebUI
+    _k="$(printf '%s' "$1" | tr -c 'A-Za-z0-9._@+-' '_' | sed 's/^\.*/_/')"
+    printf '%s' "${_k:-_}"
+}
+
 kpm_file_name() {
     # prints the KPM name read from the .kpm file
     kptools -l -M "$1" 2>/dev/null | sed -n 's/^name=//p' | head -n 1
@@ -154,7 +171,7 @@ cmd_kpm() {
                 _info="$(kpatch kpm info "$_m" 2>/dev/null)"
                 _ver="$(printf '%s\n' "$_info" | sed -n 's/^version=//p' | head -n 1)"
                 _aut="$(printf '%s\n' "$_info" | sed -n 's/^author=//p' | head -n 1)"
-                _boot=""; [ -f "$KPM_DIR/$_m.kpm" ] && _boot=" ${C_D}[loads at boot]${C_0}"
+                _boot=""; [ -f "$KPM_DIR/$(safe_name "$_m").kpm" ] && _boot=" ${C_D}[loads at boot]${C_0}"
                 say "${C_B}$_m${C_0} ${_ver:+v$_ver }${_aut:+by $_aut}$_boot"
             done
             [ "$_n" -eq 0 ] && say "(no KPM loaded)"
@@ -189,7 +206,7 @@ cmd_kpm() {
                 ok "- Loaded $_name"
                 if [ "$_boot" = 1 ]; then
                     mkdir -p "$KPM_DIR"
-                    cp -f "$_f" "$KPM_DIR/$_name.kpm" && say "- It will be loaded again at every boot (use --no-boot to skip)"
+                    cp -f "$_f" "$KPM_DIR/$(safe_name "$_name").kpm" && say "- It will be loaded again at every boot (use --no-boot to skip)"
                 fi
             else
                 die "failed to load $_name"
@@ -198,12 +215,12 @@ cmd_kpm() {
         unload|rm)
             [ -n "$1" ] || die "usage: leafer-kp kpm unload <name>"
             need_working
-            rm -f "$KPM_DIR/$1.kpm"
+            rm -f "$KPM_DIR/$(safe_name "$1").kpm"
             kpatch kpm unload "$1" && ok "- Unloaded $1" || die "failed to unload $1"
             ;;
         forget)
             [ -n "$1" ] || die "usage: leafer-kp kpm forget <name>"
-            rm -f "$KPM_DIR/$1.kpm" && say "- $1 will no longer load at boot"
+            rm -f "$KPM_DIR/$(safe_name "$1").kpm" && say "- $1 will no longer load at boot"
             ;;
         ctl|ctl0)
             [ -n "$2" ] || die "usage: leafer-kp kpm ctl <name> <control-args>"
@@ -220,6 +237,12 @@ cmd_kpm() {
 cfg_init() {
     mkdir -p "$LKPDIR"
     [ -f "$CONFIG" ] || echo "pkg,exclude,allow,uid" > "$CONFIG"
+}
+
+valid_pkg() {
+    # Android package names: letters, digits, dots and underscores (no commas: the config file is CSV)
+    case "$1" in ""|*[!A-Za-z0-9._]*) return 1 ;; esac
+    return 0
 }
 
 app_id_of() {
@@ -243,9 +266,9 @@ cmd_exclude() {
             done
             ;;
         add)
-            [ -n "$1" ] || die "usage: leafer-kp exclude add <package> [--user N]"
-            _pkg="$1"; shift; _user=0
-            [ "$1" = "--user" ] && _user="${2:-0}"
+            [ -n "$1" ] || die "usage: leafer-kp exclude add <package>"
+            _pkg="$1"
+            valid_pkg "$_pkg" || die "'$_pkg' is not a valid package name"
             _id="$(app_id_of "$_pkg")"
             [ -n "$_id" ] || die "package '$_pkg' not found (check 'pm list packages')"
             cfg_init
@@ -253,20 +276,20 @@ cmd_exclude() {
                 echo "$_pkg,1,0,$_id" >> "$CONFIG"
             fi
             if kp_working; then
-                kpatch exclude_set $((_user * 100000 + _id)) 1 >/dev/null 2>&1
+                kpatch exclude_set "$_id" 1 >/dev/null 2>&1
                 ok "- Excluded $_pkg (applied now and at every boot)"
             else
                 ok "- Excluded $_pkg (will apply at next boot - KernelPatch is not running now)"
             fi
             ;;
         remove|rm|del)
-            [ -n "$1" ] || die "usage: leafer-kp exclude remove <package> [--user N]"
-            _pkg="$1"; shift; _user=0
-            [ "$1" = "--user" ] && _user="${2:-0}"
+            [ -n "$1" ] || die "usage: leafer-kp exclude remove <package>"
+            _pkg="$1"
+            valid_pkg "$_pkg" || die "'$_pkg' is not a valid package name"
             [ -f "$CONFIG" ] || die "nothing to remove"
             _id="$(app_id_of "$_pkg")"
             grep -v "^$_pkg," "$CONFIG" > "$CONFIG.tmp"; cat "$CONFIG.tmp" > "$CONFIG"; rm -f "$CONFIG.tmp"
-            [ -n "$_id" ] && kp_working && kpatch exclude_set $((_user * 100000 + _id)) 0 >/dev/null 2>&1
+            [ -n "$_id" ] && kp_working && kpatch exclude_set "$_id" 0 >/dev/null 2>&1
             ok "- Removed $_pkg from the exclude list"
             ;;
         apply)
@@ -430,7 +453,115 @@ cmd_reboot() {
     /system/bin/svc power reboot || /system/bin/reboot
 }
 
+# ---------------------------------------------------------------- bootloop protection
+bl_load() {
+    BL_MODDIR="$MODDIR"
+    # shellcheck disable=SC1091
+    . "$MODDIR/patch/util_functions.sh"
+    . "$MODDIR/patch/bootloop.sh"
+}
+
+fmt_time() { date -d "@$1" '+%Y-%m-%d %H:%M' 2>/dev/null || echo "$1"; }
+
+cmd_bootloop() {
+    _sub="${1:-status}"; [ $# -gt 0 ] && shift
+    bl_load
+    case "$_sub" in
+        status)
+            if bl_enabled; then _on="${C_G}on${C_0}"; else _on="${C_R}off${C_0}"; fi
+            say "${C_B}Bootloop protection${C_0}  $_on"
+            if [ -f "$BL_DIR/good.img" ] && [ -f "$BL_DIR/good.meta" ]; then
+                row "Known-good" "slot $(bl_meta slot), $(($(bl_meta size) / 1048576)) MB, saved $(fmt_time "$(bl_meta time)")"
+                if bl_boot_device; then
+                    if [ "$(bl_sha "$BL_DEV")" = "$(bl_meta sha256)" ]; then
+                        row "Current boot" "identical to the saved image"
+                    else
+                        row "Current boot" "differs from the saved image (it is saved after the next confirmed boot)"
+                    fi
+                fi
+            else
+                row "Known-good" "${C_Y}none yet${C_0} - saved after the next confirmed boot, or run: leafer-kp bootloop snapshot"
+            fi
+            row "Failed boots" "$(bl_count)   (KPM quarantine at $(bl_conf soft_after 2), restore at $(bl_conf restore_after 3))"
+            row "Quarantined" "$(bl_quarantined) item(s)"
+            [ -f "$BL_DIR/last-event" ] && warn "  ! $(cat "$BL_DIR/last-event")"
+            ;;
+        info)
+            # key=value lines for the WebUI
+            bl_enabled && echo "enabled=1" || echo "enabled=0"
+            if [ -f "$BL_DIR/good.img" ] && [ -f "$BL_DIR/good.meta" ]; then
+                echo "has_good=1"; echo "good_time=$(bl_meta time)"; echo "good_size=$(bl_meta size)"; echo "good_slot=$(bl_meta slot)"
+            else
+                echo "has_good=0"
+            fi
+            echo "count=$(bl_count)"
+            echo "soft_after=$(bl_conf soft_after 2)"
+            echo "restore_after=$(bl_conf restore_after 3)"
+            echo "quarantined=$(bl_quarantined)"
+            echo "last_event=$(cat "$BL_DIR/last-event" 2>/dev/null)"
+            ;;
+        enable)
+            rm -f "$BL_DIR/disabled"; mkdir -p "$BL_DIR"; echo 0 > "$BL_DIR/count"
+            ok "- Bootloop protection enabled (known-good image is saved after the next confirmed boot, or now: leafer-kp bootloop snapshot)"
+            ;;
+        disable)
+            mkdir -p "$BL_DIR"; touch "$BL_DIR/disabled"; echo 0 > "$BL_DIR/count"
+            ok "- Bootloop protection disabled (the saved image is kept; remove it with: leafer-kp bootloop purge)"
+            ;;
+        snapshot)
+            say "- Saving the current boot image ..."
+            if bl_snapshot; then ok "- Done"; else die "could not save the boot image: $BL_ERR"; fi
+            ;;
+        restore)
+            _force=""; _yes=0
+            for _a in "$@"; do case "$_a" in --force) _force=force ;; -y|--yes) _yes=1 ;; *) die "unknown option: $_a" ;; esac; done
+            [ -f "$BL_DIR/good.meta" ] || die "no known-good boot image has been saved yet"
+            say "- Saved image: slot $(bl_meta slot), saved $(fmt_time "$(bl_meta time)")"
+            if [ "$_yes" != 1 ] && [ -t 0 ]; then
+                warn "This overwrites the boot partition with the saved image."
+                printf 'Continue? [y/N] '; read -r _a
+                case "$_a" in y|Y|yes) ;; *) die "aborted" ;; esac
+            fi
+            if bl_restore $_force; then
+                echo 0 > "$BL_DIR/count"
+                ok "- Restored. Reboot to use it: leafer-kp reboot"
+            else
+                die "not restored: $BL_ERR"
+            fi
+            ;;
+        export)
+            [ -f "$BL_DIR/good.img" ] || die "no known-good boot image has been saved yet"
+            _out="${1:-/sdcard/Download/leafer-kp-known-good-boot-$(date +%Y%m%d%H%M).img}"
+            cp -f "$BL_DIR/good.img" "$_out" || die "could not write $_out"
+            ok "- Copied to $_out"
+            say "  Keep it on your PC: if the phone cannot boot at all, flash it from fastboot:  fastboot flash boot <file>"
+            ;;
+        config)
+            case "$1" in soft_after|restore_after) ;; *) die "usage: leafer-kp bootloop config <soft_after|restore_after> <number 1-9>" ;; esac
+            case "$2" in [1-9]) ;; *) die "the value must be a number between 1 and 9" ;; esac
+            bl_set_conf "$1" "$2"; ok "- $1 = $2"
+            ;;
+        unquarantine)
+            _n="$(bl_unquarantine)"; ok "- Moved $_n item(s) back (they load at the next boot)"
+            ;;
+        ack)
+            rm -f "$BL_DIR/last-event"; ok "- Notice dismissed"
+            ;;
+        log)
+            [ -f "$BL_DIR/bootloop.log" ] && cat "$BL_DIR/bootloop.log" || say "(no entries)"
+            ;;
+        purge)
+            rm -f "$BL_DIR/good.img" "$BL_DIR/good.meta" "$BL_DIR/good.img.new"; ok "- Saved boot image deleted"
+            ;;
+        *) die "usage: leafer-kp bootloop [status|enable|disable|snapshot|restore [--force] [-y]|export [file]|config <key> <n>|unquarantine|ack|log|purge]" ;;
+    esac
+}
+
 # ---------------------------------------------------------------- misc
+cmd_log() {
+    [ -f "$LKPDIR/boot.log" ] && cat "$LKPDIR/boot.log" || say "(no boot log yet)"
+}
+
 cmd_version() {
     say "$(prop name) $(prop version) (versionCode $(prop versionCode))"
 }
@@ -450,10 +581,11 @@ ${C_B}Usage:${C_0}  su -c "leafer-kp <command> [options]"      (or: su -c leafer
   kpm forget <name>               only stop loading it at boot
   kpm ctl <name> <args>           send a control command to a loaded KPM
   exclude list                    apps excluded from root detection
-  exclude add <package>           exclude an app (applied now and at boot)  [--user N]
-  exclude remove <package>        remove an app from the list               [--user N]
+  exclude add <package>           exclude an app (applied now and at boot; by app id, like the WebUI)
+  exclude remove <package>        remove an app from the list
   exclude apply                   re-apply the whole list now
   rehook [status|enable|disable]  syscall rehook mode
+  log                             what happened to the KPMs at the last boot (failed loads are kept, never deleted)
   bootinfo [--image F]            show kernel / embedded KPM info of the boot image
   patch [--image F] [--next-slot] [--flash|--save]
         [--kpm F [--kpm-args A] [--kpm-event E]]...  [--keep NAME]...
@@ -462,6 +594,9 @@ ${C_B}Usage:${C_0}  su -c "leafer-kp <command> [options]"      (or: su -c leafer
                                   (--keep re-embeds a KPM that is already inside the image)
   unpatch [--image F] [--next-slot]
                                   remove KernelPatch from the boot image and flash it
+  bootloop [status|enable|disable|snapshot|restore|export|config|unquarantine|ack|log|purge]
+                                  bootloop protection: keeps the last boot image that booted fine and restores it
+                                  after repeated failed boots (see docs/BOOTLOOP-PROTECTION.md)
   reboot                          reboot the device
   menu                            interactive menu
   version | help
@@ -518,6 +653,8 @@ case "$_cmd" in
     kpm|kpms)           need_root kpm; cmd_kpm "$@" ;;
     exclude|ex)         need_root exclude; cmd_exclude "$@" ;;
     rehook)             need_root rehook; cmd_rehook "$@" ;;
+    log)                cmd_log ;;
+    bootloop)           need_root bootloop; cmd_bootloop "$@" ;;
     bootinfo)           cmd_bootinfo "$@" ;;
     patch)              cmd_patch "$@" ;;
     unpatch)            cmd_unpatch "$@" ;;

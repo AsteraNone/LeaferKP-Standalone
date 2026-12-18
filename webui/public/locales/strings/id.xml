@@ -101,4 +101,18 @@
     <string name="about_credits">Kredit</string>
     <string name="about_licenses">Lisensi: Leafer KernelPatch GPL-2.0 · Leafer KP Standalone GPL-3.0 · WebUI MIT</string>
     <string name="about_artwork">Gambar galeri: CC BY-NC-SA 4.0</string>
+    <string name="group_bootloop">Perlindungan bootloop</string>
+    <string name="title_bootloop">Perlindungan bootloop</string>
+    <string name="title_bootloop_backup">Simpan boot image saat ini</string>
+    <string name="desc_bootloop_backup">Simpan salinan yang terbukti bisa boot</string>
+    <string name="title_bootloop_restore">Pulihkan boot image tersimpan</string>
+    <string name="desc_bootloop_restore">Flash ulang image terakhir yang berhasil boot</string>
+    <string name="bootloop_off">Nonaktif</string>
+    <string name="bootloop_none">Aktif · belum ada boot image tersimpan (disimpan setelah boot berikutnya sukses)</string>
+    <string name="bootloop_saved">Aktif · boot image aman tersimpan %s</string>
+    <string name="msg_bootloop_saving">Menyimpan boot image…</string>
+    <string name="msg_bootloop_saved">Boot image tersimpan</string>
+    <string name="msg_bootloop_restore_confirm">Ini menimpa partisi boot dengan boot image terakhir yang berhasil boot. Reboot setelahnya untuk memakainya.</string>
+    <string name="msg_bootloop_restored">Dipulihkan. Reboot untuk memakainya.</string>
+    <string name="button_restore">Pulihkan</string>
 </resources>

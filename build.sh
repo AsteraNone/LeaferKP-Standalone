@@ -54,6 +54,33 @@ download_assets() { # <release-json> <patterns...>  -> module/bin/<asset>
     done
 }
 
+# Verify the downloaded core binaries against the SHA256SUMS published with the release.
+# (Set LEAFER_ALLOW_UNVERIFIED=1 only for old releases that do not ship SHA256SUMS.)
+verify_core_checksums() { # <release-json>  (files are still named like the release assets)
+    local sums_url exp act f
+    sums_url=$(echo "$1" | jq -r '.assets[] | select(.name == "SHA256SUMS") | .browser_download_url' | head -n 1)
+    if [[ -z "$sums_url" ]]; then
+        if [[ -n "$LEAFER_ALLOW_UNVERIFIED" ]]; then
+            echo "Warning: release has no SHA256SUMS - binaries NOT verified (LEAFER_ALLOW_UNVERIFIED set)"
+            return 0
+        fi
+        echo "Error: the core release has no SHA256SUMS asset; refusing to bundle unverified binaries."
+        return 1
+    fi
+    curl -fL "$sums_url" -o out/core.SHA256SUMS || return 1
+    for f in kpatch-android kpimg-linux kptools-android; do
+        exp=$(awk -v n="$f" '$2 == n || $2 == "*" n { print $1 }' out/core.SHA256SUMS | head -n 1)
+        if [[ -z "$exp" ]]; then echo "Error: $f is not listed in SHA256SUMS"; return 1; fi
+        act=$(sha256sum "module/bin/$f" | cut -d' ' -f1)
+        if [[ "$exp" != "$act" ]]; then
+            echo "Error: SHA-256 mismatch for $f (expected $exp, got $act)"
+            rm -f "module/bin/$f"
+            return 1
+        fi
+        echo "Verified $f ($act)"
+    done
+}
+
 # ---- 1. Leafer KernelPatch release: gives us the binaries AND the KernelPatch version ----
 CORE_JSON=""
 if CORE_JSON=$(fetch_release "$LEAFER_KP_REPO" "$VERSION_LEAFER_KP"); then
@@ -101,6 +128,7 @@ echo "Leafer KP Standalone ${FULL_VERSION} (versionCode ${VERSION_CODE}), repo $
 # Fetch Leafer KernelPatch binaries (kpatch, kpimg, kptools)
 if [[ ! -f "module/bin/kpatch" || ! -f "module/bin/kpimg" || ! -f "module/bin/kptools" ]]; then
     download_assets "$CORE_JSON" "kpatch-android" "kpimg-linux" "kptools-android" || exit 1
+    verify_core_checksums "$CORE_JSON" || exit 1
 
     mv module/bin/kpatch-android module/bin/kpatch
     mv module/bin/kptools-android module/bin/kptools
@@ -128,11 +156,35 @@ rm -f "$ZIP"
 (cd out/stage && zip -r "../../$ZIP" .)
 # Sanity check: root managers read these entries from the zip root
 for entry in module.prop customize.sh META-INF/com/google/android/update-binary META-INF/com/google/android/updater-script \
-             bin/kpatch bin/kptools bin/kpimg bin/magiskboot webroot/index.html cli/leafer-kp system/bin/leafer-kp action.sh; do
+             bin/kpatch bin/kptools bin/kpimg bin/magiskboot webroot/index.html cli/leafer-kp system/bin/leafer-kp action.sh patch/bootloop.sh; do
     unzip -l "$ZIP" "$entry" >/dev/null 2>&1 || { echo "Error: $entry missing in $ZIP"; exit 1; }
 done
 cp "$ZIP" out/LeaferKP-Standalone.zip
 rm -rf out/stage
+
+# ---- Rescue zips: flashable from a custom recovery when the device cannot boot ----
+build_rescue() { # <restore|unpatch>
+    local mode="$1" name dir
+    name="LeaferKP-Rescue-${mode^}"            # LeaferKP-Rescue-Restore / LeaferKP-Rescue-Unpatch
+    dir="out/rescue-$mode"
+    rm -rf "$dir" && mkdir -p "$dir/patch" "$dir/bin"
+    cp -a rescue/META-INF "$dir/"
+    echo "$mode" > "$dir/mode"
+    cp module/patch/util_functions.sh "$dir/patch/"
+    if [[ "$mode" == unpatch ]]; then
+        cp module/patch/boot_unpatch.sh "$dir/patch/"
+        cp module/bin/kptools module/bin/magiskboot "$dir/bin/"
+    else
+        rmdir "$dir/bin"
+    fi
+    (cd "$dir" && zip -qr -X "../$name.zip" .)
+    for entry in META-INF/com/google/android/update-binary META-INF/com/google/android/updater-script mode patch/util_functions.sh; do
+        unzip -l "out/$name.zip" "$entry" >/dev/null 2>&1 || { echo "Error: $entry missing in out/$name.zip"; exit 1; }
+    done
+    rm -rf "$dir"
+}
+build_rescue restore
+build_rescue unpatch
 
 # update.json: published next to the zip as a release asset, module.prop's updateJson points at it
 cat > out/update.json <<JSON

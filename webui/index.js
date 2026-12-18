@@ -32,6 +32,27 @@ async function updateStatus() {
     document.getElementById('brand-sub').textContent = getString(version ? 'brand_sub_working' : 'brand_sub_not_installed');
 }
 
+// Metadata of KPMs, app labels and process output are untrusted: never put them in innerHTML / a shell as-is.
+export function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+// POSIX single-quote escaping: the result is always ONE literal shell word.
+export function shq(value) {
+    return "'" + String(value ?? '').replace(/'/g, "'\\''") + "'";
+}
+
+// File-system safe key for a KPM name (used for /data/adb/leafer-kp/kpm/<key>.kpm); no slashes, quotes or dots-only names.
+export function fileKey(name) {
+    const key = String(name ?? '').replace(/[^A-Za-z0-9._@+-]/g, '_').replace(/^\.+/, '_');
+    return key || '_';
+}
+
+// A KPM name that may be passed to kptools as-is (-E <name>).
+export function isSafeKpmName(name) {
+    return /^[A-Za-z0-9._@+-]+$/.test(String(name ?? ''));
+}
+
 export function escapeShell(cmd) {
     if (cmd === '' || cmd === null || cmd === undefined) return '""';
     return '"' + cmd.replace(/[\\"$`'[\]]/g, '\\$&') + '"';
@@ -200,6 +221,51 @@ function setupDesign() {
     }));
 }
 
+// ---- Bootloop protection (the logic lives in cli/leafer-kp -> patch/bootloop.sh) ----
+const bootloopCli = (args) => exec(`sh ${shq(`${modDir}/cli/leafer-kp`)} bootloop ${args}`);
+
+async function refreshBootloop() {
+    const detail = document.getElementById('bootloop-detail');
+    const sw = document.getElementById('bootloop-switch');
+    const info = {};
+    try {
+        const r = await bootloopCli('info');
+        if (r.errno === 0) r.stdout.split('\n').forEach(l => { const i = l.indexOf('='); if (i > 0) info[l.slice(0, i)] = l.slice(i + 1).trim(); });
+    } catch (e) { /* module scripts not available: leave the defaults */ }
+    const enabled = info.enabled !== '0';
+    sw.selected = enabled;
+    let text;
+    if (!enabled) text = getString('bootloop_off');
+    else if (info.has_good === '1') text = getString('bootloop_saved', new Date(Number(info.good_time) * 1000).toLocaleString());
+    else text = getString('bootloop_none');
+    if (enabled && info.last_event) text += ' · ⚠ ' + info.last_event;
+    detail.textContent = text;
+}
+
+function setupBootloop() {
+    const sw = document.getElementById('bootloop-switch');
+    const dialog = document.getElementById('bootloop-restore-dialog');
+    refreshBootloop();
+    sw.addEventListener('change', async () => {
+        await bootloopCli(sw.selected ? 'enable' : 'disable');
+        refreshBootloop();
+    });
+    document.getElementById('bootloop-backup').onclick = async () => {
+        toast(getString('msg_bootloop_saving'));
+        const r = await bootloopCli('snapshot');
+        toast(r.errno === 0 ? getString('msg_bootloop_saved') : (r.stderr || r.stdout).trim());
+        refreshBootloop();
+    };
+    document.getElementById('bootloop-restore').onclick = () => dialog.show();
+    dialog.querySelector('.cancel').onclick = () => dialog.close();
+    dialog.querySelector('.confirm').onclick = async () => {
+        dialog.close();
+        const r = await bootloopCli('restore -y');
+        toast(r.errno === 0 ? getString('msg_bootloop_restored') : (r.stderr || r.stdout).trim());
+        refreshBootloop();
+    };
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
     document.querySelectorAll('[unresolved]').forEach(el => el.removeAttribute('unresolved'));
     const splash = document.getElementById('splash');
@@ -243,6 +309,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     await loadTranslations();
     setupDesign();
+    setupBootloop();
     await Promise.all([updateStatus(), initInfo()]);
 
     excludeModule.initExcludePage();

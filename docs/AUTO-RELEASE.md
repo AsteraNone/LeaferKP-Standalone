@@ -19,8 +19,11 @@ Rules / limits
 - The very first release (and any release made before `update.json` was published) is done by hand with
   `git tag vX.Y.Z && git push origin vX.Y.Z`. Automation starts from the first release that has an `update.json` asset.
 - Releases created by the workflow use `GITHUB_TOKEN`, so they do not trigger a second run.
-- Releases are not reviewed: the new core release is bundled as is. To stop the automation, pin `leafer-kp` or disable the
-  workflow's `schedule` / `repository_dispatch` triggers.
+- Safety checks: the core binaries are verified against the release's `SHA256SUMS` before they are bundled (a missing or
+  mismatching checksum fails the build and nothing is published). Beyond that, releases are not reviewed by a human.
+- To pause the automation without editing files, create the repository variable `LEAFER_AUTO_RELEASE` with the value `off`
+  (*Settings > Secrets and variables > Actions > Variables*). Delete it (or set anything else) to resume. You can also pin
+  `leafer-kp` in `version.properties` to a specific core tag.
 - GitHub disables scheduled workflows after 60 days without repository activity. If that happens, re-enable the workflow
   in the *Actions* tab, or use the instant notification below (it does not depend on the schedule).
 

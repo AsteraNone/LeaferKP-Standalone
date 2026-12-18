@@ -62,10 +62,11 @@ leafer-kp kpm unload hello                # also stops loading it at boot
 leafer-kp kpm forget hello                # only stop loading it at boot
 
 leafer-kp exclude list
-leafer-kp exclude add com.example.app     # applied immediately and at every boot (--user N for other users)
+leafer-kp exclude add com.example.app     # applied immediately and at every boot (by app id, like the WebUI)
 leafer-kp exclude remove com.example.app
 leafer-kp exclude apply                   # re-apply the whole list now
 
+leafer-kp log                              # KPM load results of the last boot (failed ones are kept)
 leafer-kp rehook status | enable | disable
 ```
 

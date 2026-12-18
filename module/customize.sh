@@ -60,3 +60,7 @@ else
 fi
 ui_print "  * No WebUI needed: tap \"Action\" for the status, or run"
 ui_print "    'su -c leafer-kp' in a terminal (after reboot)."
+
+ui_print "- Bootloop protection is ON: the boot image that booted fine is kept in /data/adb/leafer-kp"
+ui_print "  (about the size of your boot partition) and restored after repeated failed boots."
+ui_print "  Turn it off in Settings (WebUI) or: leafer-kp bootloop disable"

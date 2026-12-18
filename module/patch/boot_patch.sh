@@ -39,8 +39,9 @@ command -v kptools >/dev/null 2>&1 || { >&2 echo "! Command kptools not found"; 
 if [ ! -f kernel ]; then
 echo "- Unpacking boot image"
 magiskboot unpack "$BOOTIMAGE" >/dev/null 2>&1
-  if [ $? -ne 0 ]; then
-    >&2 echo "! Unpack error: $?"
+  rc=$?
+  if [ $rc -ne 0 ]; then
+    >&2 echo "! Unpack error: $rc"
     exit 1
   fi
 fi
@@ -66,7 +67,7 @@ else
 	echo "! Cannot verify CONFIG_KALLSYMS_ALL / CONFIG_KPM; continuing anyway."
 fi
 
-if [  $(kptools -i kernel -l | grep patched=false) ]; then
+if kptools -i kernel -l | grep -q "patched=false"; then
 	echo "- Backing boot.img "
   cp "$BOOTIMAGE" "ori.img" >/dev/null 2>&1
 fi
@@ -88,26 +89,35 @@ fi
 echo "- Repacking boot image"
 magiskboot repack "$BOOTIMAGE" >/dev/null 2>&1
 
-if [ $? -ne 0 ]; then
-  >&2 echo "! Repack error: $?"
+rc=$?
+  if [ $rc -ne 0 ]; then
+  >&2 echo "! Repack error: $rc"
   exit 1
 fi
 
 if [ "$FLASH_TO_DEVICE" = "true" ]; then
-  # flash
-  if [ -b "$BOOTIMAGE" ] || [ -c "$BOOTIMAGE" ] && [ -f "new-boot.img" ]; then
+  # flash: only to a real block/char device, and only when the repacked image exists
+  if { [ -b "$BOOTIMAGE" ] || [ -c "$BOOTIMAGE" ]; } && [ -f "new-boot.img" ]; then
+    # Bootloop protection: keep the currently running (working) boot image
+    if [ -f "$MODPATH/bootloop.sh" ]; then
+      . "$MODPATH/bootloop.sh"
+      bl_prepatch "$BOOTIMAGE" || >&2 echo "! Warning: could not back up the current boot image ($BL_ERR)"
+    fi
     echo "- Flashing new boot image"
     flash_image new-boot.img "$BOOTIMAGE"
-    if [ $? -ne 0 ]; then
-      >&2 echo "! Flash error: $?"
+    rc=$?
+    if [ $rc -ne 0 ]; then
+      >&2 echo "! Flash error: $rc"
       save_image_to_storage "new-boot.img"
       exit 1
     fi
+    echo "- Successfully Flashed!"
+  else
+    >&2 echo "! $BOOTIMAGE is not a block device (or no image was produced): not flashing."
+    [ -f "new-boot.img" ] && save_image_to_storage "new-boot.img"
+    exit 1
   fi
-
-  echo "- Successfully Flashed!"
 else
   save_image_to_storage "new-boot.img"
   echo "- Successfully Patched!"
 fi
-

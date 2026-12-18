@@ -24,6 +24,8 @@ It is a rebranded and redesigned fork of [KPatch-Next-Module](https://github.com
 - Patch / unpatch the boot image (extract → patch with `kptools` → repack → optionally flash).
 - Load, control, unload and embed KPMs; KPMs are re-loaded at every boot.
 - Per-app **Exclude** list, **Rehook syscall** switch.
+- **Bootloop protection**: keeps the last boot image that booted fine and restores it after repeated failed boots (userspace loops; see [`docs/BOOTLOOP-PROTECTION.md`](./docs/BOOTLOOP-PROTECTION.md) for what it cannot cover).
+- **Rescue zips for custom recovery** (`LeaferKP-Rescue-Restore.zip`, `LeaferKP-Rescue-Unpatch.zip`, attached to every release): fix a device whose kernel dies before Android starts. See [`docs/RESCUE-RECOVERY.md`](./docs/RESCUE-RECOVERY.md).
 - **Works without a WebUI** (stock Magisk, no host app): the `leafer-kp` terminal command and the manager's *Action* button cover everything the WebUI does. See [`docs/NO-WEBUI.md`](./docs/NO-WEBUI.md).
 - New WebUI built on **Material Design 3**: tonal Leafer-green palette (light/dark), top app bar, navigation bar, About page, optional Material You colors, 15 languages.
 - Two interface styles, switchable in *Settings > Appearance > Interface style*: **Material Design 3** (default) and **Leafer Fluent** (the previous look: mica glow, hairline cards, floating dock).
@@ -91,6 +93,11 @@ name, `module.prop`, `update.json` and the About page. See [`docs/AUTO-RELEASE.m
 | Path | Content |
 | --- | --- |
 | `module/` | Magisk/KSU module files (scripts, `patch/`, `cli/` terminal front-end, banner, icon). `bin/` and `webroot/` are build outputs. |
+| `rescue/` | Sources of the recovery-flashable rescue zips (built by `build.sh`). |
+| `docs/RESCUE-RECOVERY.md` | Using the rescue zips in TWRP / OrangeFox etc. |
+| `docs/BOOTLOOP-PROTECTION.md` | How bootloop protection works, its safety rules and limits. |
+| `docs/RECOVERY.md` | Backup, bootloop recovery, clean removal. |
+| `SECURITY.md` | Trust model (KPMs run in the kernel) and how to report vulnerabilities. |
 | `docs/NO-WEBUI.md` | Using the module without a WebUI (`leafer-kp` command, Action button). |
 | `webui/` | Vite + Material Web WebUI source (`index.html`, `styles-m3.css` / `styles-fluent.css`, `theme-*.css`, `design.js`, `page/`, `public/gallery/`). |
 | `assets/brand/` | Logos (SVG + PNG). |

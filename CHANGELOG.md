@@ -2,6 +2,32 @@
 
 ## Unreleased
 
+- **Rescue zips for custom recovery**: `LeaferKP-Rescue-Restore.zip` (flash back the known-good boot image, with checksum / slot / firmware checks) and
+  `LeaferKP-Rescue-Unpatch.zip` (remove KernelPatch from the current boot image; needs nothing from `/data`). Built by `build.sh`, attached to
+  every release. They also reset the boot counter and quarantine saved KPMs. See `docs/RESCUE-RECOVERY.md`.
+- **Bootloop protection** (on by default): saves the boot image that booted fine (`/data/adb/leafer-kp/bootloop/good.img`, SHA-256 +
+  firmware fingerprint), counts boot attempts that never reach a confirmed boot, quarantines KPMs / rehook setting after the 2nd
+  and restores the known-good boot image after the 3rd (once per loop; refused on checksum / slot / firmware mismatch). The running
+  image is also backed up right before the module flashes a new one. Controls: Settings row in the WebUI and
+  `leafer-kp bootloop …`. It cannot help when the kernel dies before userspace — see `docs/BOOTLOOP-PROTECTION.md`.
+Hardening (from an external code review; each point was checked against the code first):
+
+- **WebUI XSS fixed**: KPM metadata, app labels, uploaded file names and process output were put into `innerHTML` unescaped. They are
+  now escaped (`escapeHtml`), and names used in shell commands go through POSIX single-quote escaping (`shq`) or a safe file-name
+  key (`fileKey`); embedded KPM names that are not plain identifiers are never passed to `kptools`.
+- **KPMs are no longer deleted when loading fails** at boot: `service.sh` keeps the file and writes `/data/adb/leafer-kp/boot.log`
+  (`leafer-kp log`, and a warning in `leafer-kp status`).
+- **Boot patcher**: the real exit code is now printed on unpack/repack/flash errors (it printed the status of the `[ ]` test, i.e. 0);
+  the flash condition is explicit and no longer reports "Flashed" when nothing was flashed (e.g. `--image file --flash`).
+- **Binaries verified**: `build.sh` checks `kpatch`/`kpimg`/`kptools` against the core release's `SHA256SUMS` (fails on mismatch or when
+  missing; `LEAFER_ALLOW_UNVERIFIED=1` overrides for old releases).
+- Automatic releases can be paused with the repository variable `LEAFER_AUTO_RELEASE=off`.
+- `leafer-kp exclude`: removed the `--user` option. Exclusion is by app id (like the WebUI and the boot script), so a per-user flag could
+  not be honoured after reboot.
+- Boot patcher: the "already patched?" test uses `grep -q` instead of `[ $(…) ]` (fragile with empty/multi-line output).
+- `leafer-kp exclude add|remove` validate the package name (CSV-safe) before touching the config.
+- New docs: `docs/RECOVERY.md`, `SECURITY.md`.
+
 - **Support: with No WebUI**: new `leafer-kp` terminal command (`module/cli/leafer-kp`, also reachable as `su -c leafer-kp`)
   that does everything the WebUI does — status, KPM list/load/unload/info/ctl, exclude list, rehook, boot image
   info/patch/unpatch (with embedded KPMs), reboot — plus an interactive menu. The module's **Action** button now prints

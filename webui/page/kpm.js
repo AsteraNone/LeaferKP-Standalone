@@ -1,5 +1,5 @@
 import { exec, spawn, toast } from 'kernelsu-alt';
-import { modDir, persistDir, initInfo, MAX_CHUNK_SIZE, escapeShell, linkRedirect } from '../index.js';
+import { modDir, persistDir, initInfo, MAX_CHUNK_SIZE, escapeShell, escapeHtml, shq, fileKey, linkRedirect } from '../index.js';
 import { getString } from '../language.js';
 import { setupPullToRefresh } from '../pull-to-refresh.js';
 
@@ -9,7 +9,7 @@ let clickCount = 0;
 let lastClickTime = 0;
 
 async function getKpmInfo(path) {
-    const result = await exec(`kptools -l -M "${path}"`, { env: { PATH: `${modDir}/bin` } });
+    const result = await exec(`kptools -l -M ${shq(path)}`, { env: { PATH: `${modDir}/bin` } });
     if (import.meta.env.DEV) { // vite debug
         result.stdout = 'name=Test Module\nversion=1.0.0\ndescription=This is a test module\nauthor=KOWX712\nlicense=MIT\nargs=test';
     }
@@ -50,7 +50,7 @@ async function getKpmList() {
     const modules = listResult.stdout.trim().split('\n').filter(line => line.trim());
 
     const modulePromises = modules.map(async (moduleName) => {
-        const infoResult = await exec(`kpatch kpm info "${moduleName}"`, { env: { PATH: `${modDir}/bin` } });
+        const infoResult = await exec(`kpatch kpm info ${shq(moduleName)}`, { env: { PATH: `${modDir}/bin` } });
         const infoLines = infoResult.stdout.trim().split('\n');
 
         const moduleInfo = {};
@@ -67,22 +67,22 @@ async function getKpmList() {
 }
 
 async function controlModule(moduleName, action) {
-    const result = await exec(`kpatch kpm ctl0 "${moduleName}" ${escapeShell(action)}`, { env: { PATH: `${modDir}/bin` } });
+    const result = await exec(`kpatch kpm ctl0 ${shq(moduleName)} ${shq(action)}`, { env: { PATH: `${modDir}/bin` } });
     toast(result.errno === 0 ? result.stdout : result.stderr);
 }
 
 function forgetModule(moduleName) {
-    exec(`rm -f "${persistDir}/kpm/${moduleName}.kpm"`);
+    exec(`rm -f ${shq(`${persistDir}/kpm/${fileKey(moduleName)}.kpm`)}`);
 }
 
 async function unloadModule(moduleName) {
     forgetModule(moduleName);
-    const result = await exec(`kpatch kpm unload "${moduleName}"`, { env: { PATH: `${modDir}/bin` } });
+    const result = await exec(`kpatch kpm unload ${shq(moduleName)}`, { env: { PATH: `${modDir}/bin` } });
     return result.errno === 0;
 }
 
 async function loadModule(modulePath) {
-    const result = await exec(`kpatch kpm load "${modulePath}"`, { env: { PATH: `${modDir}/bin` } });
+    const result = await exec(`kpatch kpm load ${shq(modulePath)}`, { env: { PATH: `${modDir}/bin` } });
     return result.errno === 0;
 }
 
@@ -107,12 +107,12 @@ async function renderKpmList() {
             item.className = 'card module-card';
             item.innerHTML = `
                 <div class="module-card-header">
-                    <div class="module-card-title">${module.name}</div>
-                    <div class="module-card-subtitle">${module.version}, ${getString('info_author', module.author)}</div>
-                    <div class="module-card-subtitle">${getString('info_args', module.args ? module.args : '(null)')}</div>
+                    <div class="module-card-title">${escapeHtml(module.name)}</div>
+                    <div class="module-card-subtitle">${escapeHtml(module.version)}, ${getString('info_author', escapeHtml(module.author))}</div>
+                    <div class="module-card-subtitle">${getString('info_args', escapeHtml(module.args ? module.args : '(null)'))}</div>
                 </div>
                 <div class="module-card-content">
-                    <div class="module-card-text">${module.description}</div>
+                    <div class="module-card-text">${escapeHtml(module.description)}</div>
                 </div>
                 <md-divider></md-divider>
                 <div class="module-card-actions">
@@ -140,7 +140,7 @@ async function renderKpmList() {
             }
             item.querySelector('.unload').onclick = async () => {
                 const dialog = document.getElementById('unload-dialog');
-                dialog.querySelector('[slot=content]').innerHTML = `<div>${getString('msg_unload_module', module.name)}</div>`;
+                dialog.querySelector('[slot=content]').innerHTML = `<div>${getString('msg_unload_module', escapeHtml(module.name))}</div>`;
                 dialog.querySelector('.cancel').onclick = () => dialog.close();
                 dialog.querySelector('.confirm').onclick = async () => {
                     await unloadModule(module.name);
@@ -288,7 +288,7 @@ async function handleFileUpload(accept, containerId, onSelected) {
         loadingCard.innerHTML = `
             <div class="module-card-header flex-header">
                 <div class="header-info">
-                    <div class="module-card-title">${file.name}</div>
+                    <div class="module-card-title">${escapeHtml(file.name)}</div>
                     <div class="module-card-subtitle" id="upload-progress-text">${getString('msg_please_wait')}</div>
                 </div>
                 <md-outlined-icon-button id="cancel-upload">
@@ -336,7 +336,8 @@ async function uploadAndLoadModule() {
     const loadBtn = document.getElementById('load');
     handleFileUpload('.kpm', 'kpm-list', async (file, onProgress, signal) => {
         loadBtn.classList.add('hide');
-        const tmpPath = `${modDir}/tmp/${file.name}`;
+        const safeFile = fileKey(file.name);
+        const tmpPath = `${modDir}/tmp/${safeFile}`;
         try {
             await exec(`mkdir -p ${modDir}/tmp && rm -rf ${modDir}/tmp/*`);
             await uploadFile(file, tmpPath, onProgress, signal);
@@ -353,14 +354,14 @@ async function uploadAndLoadModule() {
                 };
 
                 dialog.querySelector('.confirm').onclick = async () => {
-                    const success = await loadModule(`${modDir}/tmp/${file.name}`);
+                    const success = await loadModule(`${modDir}/tmp/${safeFile}`);
                     if (success) {
                         toast(getString('msg_successfully_loaded', info.name));
                         refreshKpmList();
                         if (!checkbox.checked) { // Save module to load on boot automatically
                             exec(`
                                 mkdir -p ${persistDir}/kpm
-                                cp -f "${modDir}/tmp/${file.name}" "${persistDir}/kpm/${info.name}.kpm"
+                                cp -f ${shq(`${modDir}/tmp/${safeFile}`)} ${shq(`${persistDir}/kpm/${fileKey(info.name)}.kpm`)}
                             `);
                         }
                     } else {

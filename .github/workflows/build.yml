@@ -26,7 +26,8 @@ jobs:
       # Scheduled / dispatched runs only build when Leafer KernelPatch published a newer release
       - name: Check for a new Leafer KernelPatch release
         id: auto
-        if: github.event_name == 'schedule' || github.event_name == 'repository_dispatch'
+        # Kill switch: set the repository variable LEAFER_AUTO_RELEASE to "off" (Settings > Secrets and variables > Actions > Variables)
+        if: (github.event_name == 'schedule' || github.event_name == 'repository_dispatch') && vars.LEAFER_AUTO_RELEASE != 'off'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: bash scripts/auto-release.sh
@@ -85,4 +86,6 @@ jobs:
           generate_release_notes: true
           files: |
             out/LeaferKP-Standalone.zip
+            out/LeaferKP-Rescue-Restore.zip
+            out/LeaferKP-Rescue-Unpatch.zip
             out/update.json

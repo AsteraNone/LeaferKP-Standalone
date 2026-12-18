@@ -110,4 +110,18 @@
     <string name="about_credits">Credits</string>
     <string name="about_licenses">Licenses: Leafer KernelPatch GPL-2.0 · Leafer KP Standalone GPL-3.0 · WebUI MIT</string>
     <string name="about_artwork">Gallery artwork: CC BY-NC-SA 4.0</string>
+    <string name="group_bootloop">Bootloop protection</string>
+    <string name="title_bootloop">Bootloop protection</string>
+    <string name="title_bootloop_backup">Save current boot image</string>
+    <string name="desc_bootloop_backup">Keep a copy that is known to boot</string>
+    <string name="title_bootloop_restore">Restore saved boot image</string>
+    <string name="desc_bootloop_restore">Flash back the last image that booted fine</string>
+    <string name="bootloop_off">Off</string>
+    <string name="bootloop_none">On · no boot image saved yet (saved after the next confirmed boot)</string>
+    <string name="bootloop_saved">On · known-good boot image saved %s</string>
+    <string name="msg_bootloop_saving">Saving the boot image…</string>
+    <string name="msg_bootloop_saved">Boot image saved</string>
+    <string name="msg_bootloop_restore_confirm">This overwrites the boot partition with the last boot image that booted fine. Reboot afterwards to use it.</string>
+    <string name="msg_bootloop_restored">Restored. Reboot to use it.</string>
+    <string name="button_restore">Restore</string>
 </resources>

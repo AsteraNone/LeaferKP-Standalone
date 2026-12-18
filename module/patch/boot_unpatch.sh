@@ -23,13 +23,14 @@ command -v kptools >/dev/null 2>&1 || { echo "- Command kptools not found!"; exi
 if [ ! -f kernel ]; then
 echo "- Unpacking boot image"
 magiskboot unpack "$BOOTIMAGE" >/dev/null 2>&1
-if [ $? -ne 0 ]; then
-    >&2 echo "! Unpack error: $?"
+rc=$?
+  if [ $rc -ne 0 ]; then
+    >&2 echo "! Unpack error: $rc"
     exit 1
   fi
 fi
 
-if [ ! $(kptools -i kernel -l | grep patched=false) ]; then
+if ! kptools -i kernel -l | grep -q "patched=false"; then
 	echo "- kernel has been patched "
   if [ -f "new-boot.img" ]; then
     echo "- found backup boot.img ,use it for recovery"
@@ -37,14 +38,16 @@ if [ ! $(kptools -i kernel -l | grep patched=false) ]; then
     mv kernel kernel.ori
     echo "- Unpatching kernel"
     kptools -u --image kernel.ori --out kernel
-    if [ $? -ne 0 ]; then
-      >&2 echo "! Unpatch error: $?"
+    rc=$?
+  if [ $rc -ne 0 ]; then
+      >&2 echo "! Unpatch error: $rc"
       exit 1
     fi
     echo "- Repacking boot image"
     magiskboot repack "$BOOTIMAGE" >/dev/null 2>&1
-    if [ $? -ne 0 ]; then
-      >&2 echo "! Repack error: $?"
+    rc=$?
+  if [ $rc -ne 0 ]; then
+      >&2 echo "! Repack error: $rc"
       exit 1
     fi
   fi
@@ -56,10 +59,15 @@ fi
 
 if [ -f "new-boot.img" ]; then
   echo "- Flashing boot image"
+  if [ -f "$MODPATH/bootloop.sh" ]; then
+    . "$MODPATH/bootloop.sh"
+    bl_prepatch "$BOOTIMAGE" || >&2 echo "! Warning: could not back up the current boot image ($BL_ERR)"
+  fi
   flash_image new-boot.img "$BOOTIMAGE"
 
-  if [ $? -ne 0 ]; then
-    >&2 echo "! Flash error: $?"
+  rc=$?
+  if [ $rc -ne 0 ]; then
+    >&2 echo "! Flash error: $rc"
     save_image_to_storage "new-boot.img"
     exit 1
   fi

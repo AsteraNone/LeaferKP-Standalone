@@ -51,6 +51,9 @@ if [ -n "$(kpatch hello)" ]; then
     string="$active | kpmodule: $KPM_COUNT 💉 | rehook: $REHOOK_MODE 🪝"
 fi
 
+EVENT="$(cat "$KPNDIR/bootloop/last-event" 2>/dev/null)"
+[ -n "$EVENT" ] && string="$string | ⚠ $EVENT"
+
 restore_prop_if_needed
 
 set_prop "description" "$string" "$PROP_FILE"

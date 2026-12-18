@@ -1,5 +1,5 @@
 import { exec, spawn, toast } from 'kernelsu-alt';
-import { modDir, escapeShell } from '../index.js';
+import { modDir, escapeShell, escapeHtml, isSafeKpmName } from '../index.js';
 import { handleFileUpload, uploadFile } from './kpm.js';
 import { getString } from '../language.js';
 
@@ -211,14 +211,14 @@ function renderKpmList() {
         card.innerHTML = `
             <div class="module-card-header">
                 <div class="flex-header">
-                    <div class="module-card-title">${item.name}</div>
+                    <div class="module-card-title">${escapeHtml(item.name)}</div>
                     ${isNew ? '' : '<div class="tag">' + getString('info_embedded') + '</div>'}
                 </div>
-                <div class="module-card-subtitle">${item.version}, ${getString('info_author', item.author || getString('msg_unknown'))}</div>
-                <div class="module-card-subtitle">${getString('info_args', item.args ? item.args : '(null)')}</div>
+                <div class="module-card-subtitle">${escapeHtml(item.version)}, ${getString('info_author', escapeHtml(item.author || getString('msg_unknown')))}</div>
+                <div class="module-card-subtitle">${getString('info_args', escapeHtml(item.args ? item.args : '(null)'))}</div>
             </div>
             <div class="module-card-content">
-                <div class="module-card-text">${item.description || getString('info_no_description')}</div>
+                <div class="module-card-text">${escapeHtml(item.description || getString('info_no_description'))}</div>
             </div>
             <md-divider></md-divider>
             <div class="module-card-actions">
@@ -336,7 +336,7 @@ function patch(type) {
     const flashToDevice = document.getElementById('flash-to-device');
 
     const onOutput = (data) => {
-        terminal.innerHTML += `<div>${data}</div>`;
+        terminal.innerHTML += `<div>${escapeHtml(data)}</div>`;
         pageContent.scrollTo({ top: pageContent.scrollHeight, behavior: 'smooth' });
     };
 
@@ -363,6 +363,7 @@ function patch(type) {
 
         // Embeded kpm
         existedExtras.forEach(extra => {
+            if (!isSafeKpmName(extra.name)) return; // never pass an odd name through the shell
             args.push('-E', extra.name);
             if (extra.args) args.push('-A', escapeShell(extra.args));
             if (extra.event) args.push('-V', extra.event);
