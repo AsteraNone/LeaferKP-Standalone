@@ -128,10 +128,12 @@ cmd_status() {
     fi
 
     _ex=0
-    [ -f "$CONFIG" ] && _ex="$(tail -n +2 "$CONFIG" | grep -c ',1,')"
+    [ -f "$CONFIG" ] && _ex="$(tail -n +2 "$CONFIG" | grep -c '^[^,]*,1,')"
     row "Excluded apps" "$_ex"
     _pk=0
-    [ -d "$KPM_DIR" ] && _pk="$(ls "$KPM_DIR" 2>/dev/null | grep -c '\.kpm$')"
+    for _bf in "$KPM_DIR"/*.kpm; do
+        [ -f "$_bf" ] && [ ! -e "${_bf%.kpm}.disabled" ] && _pk=$((_pk + 1))
+    done
     row "KPM at boot" "$_pk"
     if [ -f "$LKPDIR/boot.log" ]; then
         _fail="$(grep -c ' FAILED ' "$LKPDIR/boot.log")"
@@ -151,7 +153,7 @@ cmd_status() {
 # ---------------------------------------------------------------- KPM
 safe_name() {
     # file-system safe key for a KPM name (no slashes/quotes); mirrors fileKey() in the WebUI
-    _k="$(printf '%s' "$1" | tr -c 'A-Za-z0-9._@+-' '_' | sed 's/^\.*/_/')"
+    _k="$(printf '%s' "$1" | tr -c 'A-Za-z0-9._@+-' '_' | sed 's/^\.\.*/_/')"
     printf '%s' "${_k:-_}"
 }
 
@@ -160,39 +162,171 @@ kpm_file_name() {
     kptools -l -M "$1" 2>/dev/null | sed -n 's/^name=//p' | head -n 1
 }
 
+boot_copies() {
+    # prints every file in $KPM_DIR that holds the KPM <name>, whatever the file is called
+    for _bf in "$KPM_DIR"/*.kpm; do
+        [ -f "$_bf" ] || continue
+        if [ "$_bf" = "$KPM_DIR/$(safe_name "$1").kpm" ] || [ "$(kpm_file_name "$_bf")" = "$1" ]; then
+            printf '%s\n' "$_bf"
+        fi
+    done
+}
+
+forget_kpm() {
+    # stop loading <name> at boot and delete the saved copy; returns 1 if there was none
+    _had=1
+    while IFS= read -r _cf; do
+        [ -n "$_cf" ] || continue
+        _ca="${_cf%.kpm}.args"; _cd="${_cf%.kpm}.disabled"
+        rm -f "${_cf:?}" "${_ca:?}" "${_cd:?}" && _had=0
+    done <<EOF
+$(boot_copies "$1")
+EOF
+    _ck="$(safe_name "$1")"
+    rm -f "${KPM_DIR:?}/${_ck:?}.args" "${KPM_DIR:?}/${_ck:?}.disabled"
+    return $_had
+}
+
+is_loaded() {
+    # $1=name; true if the kernel currently runs a KPM of that name
+    kp_working && kpatch kpm list 2>/dev/null | grep -qxF -- "$1"
+}
+
+is_installed() { [ -n "$(boot_copies "$1")" ]; }
+
+is_disabled() {
+    # true if the saved copy of <name> is switched off
+    while IFS= read -r _df; do
+        [ -n "$_df" ] && [ -e "${_df%.kpm}.disabled" ] && return 0
+    done <<EOF
+$(boot_copies "$1")
+EOF
+    return 1
+}
+
+info_of() { printf '%s\n' "$1" | sed -n "s/^$2=//p" | head -n 1; }
+
+kpm_line() {
+    # $1=name $2=version $3=author $4=tags
+    say "${C_B}$1${C_0} ${2:+v$2 }${3:+by $3 }$4"
+}
+
+kpm_install() {
+    # $1=file $2=args: keep a copy that is loaded at every boot (nothing is loaded now)
+    _name="$(kpm_file_name "$1")"
+    [ -n "$_name" ] && [ "$_name" != "(null)" ] || die "$1 is not a valid KPM"
+    mkdir -p "$KPM_DIR" || die "cannot create $KPM_DIR"
+    _dst="$KPM_DIR/$(safe_name "$_name").kpm"
+    # copy first: $1 may itself be the installed copy
+    cp -f "$1" "$KPM_DIR/.new.tmp" || die "could not copy the file to $KPM_DIR"
+    forget_kpm "$_name" # older copies, their arguments and a "disabled" switch
+    mv -f "$KPM_DIR/.new.tmp" "$_dst" || die "could not save $_dst"
+    [ -n "$2" ] && printf '%s\n' "$2" > "${_dst%.kpm}.args"
+    ok "- Installed $_name (loaded at every boot, from the next reboot)"
+}
+
+kpm_list() {
+    need_bin kpatch
+    _n=0
+    _loaded=""
+    if kp_working; then
+        _loaded="$(kpatch kpm list 2>/dev/null)"
+    else
+        warn "KernelPatch is not running: only installed KPMs are shown"
+    fi
+    while IFS= read -r _m; do
+        [ -n "$_m" ] || continue
+        _n=$((_n + 1))
+        _info="$(kpatch kpm info "$_m" 2>/dev/null)"
+        _tags=""
+        [ "$(info_of "$_info" load_source)" = "embedded" ] && _tags="[embedded]"
+        if is_installed "$_m"; then
+            if is_disabled "$_m"; then _tags="$_tags [disabled: will not load at the next boot]"
+            else _tags="$_tags [loads at boot]"; fi
+        elif [ -z "$_tags" ]; then
+            _tags="[temporary]"
+        fi
+        kpm_line "$_m" "$(info_of "$_info" version)" "$(info_of "$_info" author)" "${C_D}${_tags# }${C_0}"
+    done <<EOF
+$_loaded
+EOF
+    for _lf in "$KPM_DIR"/*.kpm; do
+        [ -f "$_lf" ] || continue
+        _info="$(kptools -l -M "$_lf" 2>/dev/null)"
+        _m="$(info_of "$_info" name)"
+        [ -n "$_m" ] || _m="${_lf##*/}"
+        printf '%s\n' "$_loaded" | grep -qxF -- "$_m" && continue
+        _n=$((_n + 1))
+        if [ -e "${_lf%.kpm}.disabled" ]; then _tags="[installed, disabled]"
+        else _tags="[installed, not loaded: loads at the next boot]"; fi
+        kpm_line "$_m" "$(info_of "$_info" version)" "$(info_of "$_info" author)" "${C_D}${_tags}${C_0}"
+    done
+    [ "$_n" -eq 0 ] && say "(no KPM loaded or installed)"
+    return 0
+}
+
+kpm_state() {
+    # the installed KPMs as key=value blocks (read by the WebUI)
+    for _sf in "$KPM_DIR"/*.kpm; do
+        [ -f "$_sf" ] || continue
+        _info="$(kptools -l -M "$_sf" 2>/dev/null)"
+        say "[installed]"
+        say "name=$(info_of "$_info" name)"
+        say "version=$(info_of "$_info" version)"
+        say "author=$(info_of "$_info" author)"
+        say "license=$(info_of "$_info" license)"
+        say "description=$(info_of "$_info" description)"
+        say "args=$(head -n 1 "${_sf%.kpm}.args" 2>/dev/null)"
+        if [ -e "${_sf%.kpm}.disabled" ]; then say "disabled=1"; else say "disabled=0"; fi
+    done
+}
+
 cmd_kpm() {
     _sub="${1:-list}"; [ $# -gt 0 ] && shift
     case "$_sub" in
         list|ls)
-            need_working
-            _n=0
-            for _m in $(kpatch kpm list 2>/dev/null); do
-                _n=$((_n + 1))
-                _info="$(kpatch kpm info "$_m" 2>/dev/null)"
-                _ver="$(printf '%s\n' "$_info" | sed -n 's/^version=//p' | head -n 1)"
-                _aut="$(printf '%s\n' "$_info" | sed -n 's/^author=//p' | head -n 1)"
-                _boot=""; [ -f "$KPM_DIR/$(safe_name "$_m").kpm" ] && _boot=" ${C_D}[loads at boot]${C_0}"
-                say "${C_B}$_m${C_0} ${_ver:+v$_ver }${_aut:+by $_aut}$_boot"
-            done
-            [ "$_n" -eq 0 ] && say "(no KPM loaded)"
+            kpm_list
+            ;;
+        state)
+            need_bin kptools
+            kpm_state
             ;;
         info)
             [ -n "$1" ] || die "usage: leafer-kp kpm info <name|file.kpm>"
             need_bin kptools
             if [ -f "$1" ]; then
                 kptools -l -M "$1"
-            else
-                need_working
+            elif is_loaded "$1"; then
                 kpatch kpm info "$1"
+            elif is_installed "$1"; then
+                say "(installed, not loaded)"
+                kptools -l -M "$(boot_copies "$1" | head -n 1)"
+            else
+                die "no KPM named $1 is loaded or installed"
             fi
             ;;
-        load)
-            # leafer-kp kpm load <file.kpm> [--no-boot] [--args "..."]
-            [ -n "$1" ] || die "usage: leafer-kp kpm load <file.kpm> [--no-boot]"
-            _f="$1"; shift; _boot=1; _args=""
+        install)
+            # leafer-kp kpm install <file.kpm> [--args "..."]
+            [ -n "$1" ] || die 'usage: leafer-kp kpm install <file.kpm> [--args "..."]'
+            _f="$1"; shift; _args=""
             while [ $# -gt 0 ]; do
                 case "$1" in
-                    --no-boot) _boot=0 ;;
+                    --args) shift; _args="$1" ;;
+                    *) die "unknown option: $1" ;;
+                esac
+                shift
+            done
+            [ -f "$_f" ] || die "$_f: no such file"
+            need_bin kptools
+            kpm_install "$_f" "$_args"
+            ;;
+        load)
+            # leafer-kp kpm load <file.kpm> [--args "..."]   (temporary, like "Load" in APatch)
+            [ -n "$1" ] || die 'usage: leafer-kp kpm load <file.kpm> [--args "..."]'
+            _f="$1"; shift; _args=""
+            while [ $# -gt 0 ]; do
+                case "$1" in
+                    --no-boot) ;; # accepted for old scripts: loading is always temporary now
                     --args) shift; _args="$1" ;;
                     *) die "unknown option: $1" ;;
                 esac
@@ -202,25 +336,56 @@ cmd_kpm() {
             need_working; need_bin kptools
             _name="$(kpm_file_name "$_f")"
             [ -n "$_name" ] || die "$_f is not a valid KPM"
-            if kpatch kpm load "$_f" ${_args:+"$_args"}; then
-                ok "- Loaded $_name"
-                if [ "$_boot" = 1 ]; then
-                    mkdir -p "$KPM_DIR"
-                    cp -f "$_f" "$KPM_DIR/$(safe_name "$_name").kpm" && say "- It will be loaded again at every boot (use --no-boot to skip)"
-                fi
-            else
-                die "failed to load $_name"
-            fi
+            kpatch kpm load "$_f" ${_args:+"$_args"} || die "failed to load $_name"
+            ok "- Loaded $_name (until the next reboot)"
+            is_installed "$_name" || say "- To load it at every boot: leafer-kp kpm install <file.kpm>"
+            ;;
+        embed)
+            # leafer-kp kpm embed <file.kpm> [--args A] [--event E] [--flash|--save] [--image F] [--next-slot] [-y]
+            [ -n "$1" ] || die 'usage: leafer-kp kpm embed <file.kpm> [--args "..."] [--event E] [--flash|--save] [--image F] [--next-slot] [-y]'
+            _f="$1"; shift; _args=""; _event=""; _rest=""
+            while [ $# -gt 0 ]; do
+                case "$1" in
+                    --args) shift; _args="$1" ;;
+                    --event) shift; _event="$1" ;;
+                    --flash|--save|--next-slot|-y|--yes) _rest="$_rest $1" ;;
+                    --image) shift; _rest="$_rest --image $(q "$1")" ;;
+                    *) die "unknown option: $1" ;;
+                esac
+                shift
+            done
+            eval "set -- $_rest"
+            cmd_patch --keep-all --kpm "$_f" ${_args:+--kpm-args "$_args"} ${_event:+--kpm-event "$_event"} "$@"
+            ;;
+        enable|disable)
+            [ -n "$1" ] || die "usage: leafer-kp kpm $_sub <name>"
+            is_installed "$1" || die "$1 is not installed (see: leafer-kp kpm list)"
+            boot_copies "$1" | while IFS= read -r _cf; do
+                if [ "$_sub" = disable ]; then : > "${_cf%.kpm}.disabled"
+                else _cd="${_cf%.kpm}.disabled"; rm -f "${_cd:?}"; fi
+            done
+            if [ "$_sub" = disable ]; then ok "- $1 will not be loaded from the next boot"
+            else ok "- $1 will be loaded from the next boot"; fi
             ;;
         unload|rm)
             [ -n "$1" ] || die "usage: leafer-kp kpm unload <name>"
             need_working
-            rm -f "$KPM_DIR/$(safe_name "$1").kpm"
-            kpatch kpm unload "$1" && ok "- Unloaded $1" || die "failed to unload $1"
+            if is_loaded "$1"; then
+                _src="$(info_of "$(kpatch kpm info "$1" 2>/dev/null)" load_source)"
+                forget_kpm "$1"
+                kpatch kpm unload "$1" || die "failed to unload $1"
+                ok "- Unloaded $1"
+                [ "$_src" != "embedded" ] || warn "- It is embedded in the boot image: it comes back at the next boot (re-patch without it to remove it)"
+            elif forget_kpm "$1"; then
+                ok "- Removed $1 (it was not loaded)"
+            else
+                die "no KPM named $1 is loaded or installed"
+            fi
             ;;
-        forget)
-            [ -n "$1" ] || die "usage: leafer-kp kpm forget <name>"
-            rm -f "$KPM_DIR/$(safe_name "$1").kpm" && say "- $1 will no longer load at boot"
+        forget|uninstall)
+            [ -n "$1" ] || die "usage: leafer-kp kpm uninstall <name>"
+            if forget_kpm "$1"; then say "- $1 will no longer load at boot"
+            else say "- $1 was not set to load at boot"; fi
             ;;
         ctl|ctl0)
             [ -n "$2" ] || die "usage: leafer-kp kpm ctl <name> <control-args>"
@@ -228,7 +393,7 @@ cmd_kpm() {
             _name="$1"; shift
             kpatch kpm ctl0 "$_name" "$*"
             ;;
-        *) die "unknown kpm command: $_sub (list, info, load, unload, forget, ctl)" ;;
+        *) die "unknown kpm command: $_sub (list, info, install, load, embed, enable, disable, unload, uninstall, ctl)" ;;
     esac
 }
 
@@ -258,11 +423,12 @@ cmd_exclude() {
     _sub="${1:-list}"; [ $# -gt 0 ] && shift
     case "$_sub" in
         list|ls)
-            if [ ! -f "$CONFIG" ] || [ "$(tail -n +2 "$CONFIG" | grep -c ',1,')" = 0 ]; then
+            if [ ! -f "$CONFIG" ] || [ "$(tail -n +2 "$CONFIG" | grep -c '^[^,]*,1,')" = 0 ]; then
                 say "(no excluded app)"; return 0
             fi
-            tail -n +2 "$CONFIG" | while IFS=, read -r _p _e _a _u; do
+            tail -n +2 "$CONFIG" | while IFS=, read -r _p _e _a _u _rest || [ -n "$_p" ]; do
                 [ "$_e" = "1" ] && say "$_p  ${C_D}(uid $_u)${C_0}"
+                _p=""
             done
             ;;
         add)
@@ -273,6 +439,7 @@ cmd_exclude() {
             [ -n "$_id" ] || die "package '$_pkg' not found (check 'pm list packages')"
             cfg_init
             if ! grep -q "^$_pkg,1,0,$_id\$" "$CONFIG"; then
+                [ -s "$CONFIG" ] && [ -n "$(tail -c 1 "$CONFIG")" ] && echo >> "$CONFIG" # no newline at the end: do not merge lines
                 echo "$_pkg,1,0,$_id" >> "$CONFIG"
             fi
             if kp_working; then
@@ -289,15 +456,18 @@ cmd_exclude() {
             [ -f "$CONFIG" ] || die "nothing to remove"
             _id="$(app_id_of "$_pkg")"
             grep -v "^$_pkg," "$CONFIG" > "$CONFIG.tmp"; cat "$CONFIG.tmp" > "$CONFIG"; rm -f "$CONFIG.tmp"
-            [ -n "$_id" ] && kp_working && kpatch exclude_set "$_id" 0 >/dev/null 2>&1
+            # packages can share an app id: keep it excluded while another listed package still needs it
+            if [ -n "$_id" ] && kp_working && ! grep -Eq "^[^,]*,1,[^,]*,$_id(,|\$)" "$CONFIG"; then
+                kpatch exclude_set "$_id" 0 >/dev/null 2>&1
+            fi
             ok "- Removed $_pkg from the exclude list"
             ;;
         apply)
             need_working
             [ -f "$CONFIG" ] || die "no exclude list yet"
             _c=0
-            tail -n +2 "$CONFIG" | while IFS=, read -r _p _e _a _u; do
-                [ "$_e" = "1" ] || continue
+            tail -n +2 "$CONFIG" | while IFS=, read -r _p _e _a _u _rest || [ -n "$_p" ]; do
+                [ "$_e" = "1" ] || { _p=""; continue; }
                 _uid="$(grep "^$_p $_u" "$PKGLIST" | cut -d' ' -f2)"
                 [ -z "$_uid" ] && _uid="$(grep "^$_p " "$PKGLIST" | cut -d' ' -f2)"
                 [ -n "$_uid" ] && kpatch exclude_set "$_uid" 1 >/dev/null 2>&1 && say "- $_p"
@@ -336,7 +506,10 @@ q() { printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"; }
 
 boot_device() {
     # prints "<slot> <device>" ; honours --image / --next-slot
-    [ -n "$IMAGE" ] && return 0
+    if [ -n "$IMAGE" ]; then
+        case "$IMAGE" in /*) ;; *) IMAGE="$PWD/$IMAGE" ;; esac # the work directory is entered later
+        return 0
+    fi
     _out="$(sh "$MODDIR/patch/boot_extract.sh" "$NEXT_SLOT" 2>&1)" || { err "$_out"; return 1; }
     BOOT_SLOT="$(printf '%s\n' "$_out" | sed -n 's/^SLOT=//p' | head -n 1)"
     IMAGE="$(printf '%s\n' "$_out" | sed -n 's/^BOOTIMAGE=//p' | head -n 1)"
@@ -351,6 +524,23 @@ prepare_work() {
 }
 
 cleanup_work() { cd / && rm -rf "$WORK"; }
+
+embedded_kpms() {
+    # prints the names of the KPMs embedded in ./kernel; fails if it cannot be read
+    _ei="$(kptools -l -i kernel 2>/dev/null)" || return 1
+    _sec=""; _ty=""
+    printf '%s\n' "$_ei" | while IFS= read -r _l; do
+        case "$_l" in
+            "[extra "*) _sec=1; _ty="" ;;
+            "["*) _sec="" ;;
+            type=*) [ -n "$_sec" ] && _ty="${_l#type=}" ;;
+            name=*) if [ -n "$_sec" ]; then
+                    case "$_ty" in kpm|KPM) printf '%s\n' "${_l#name=}" ;; esac
+                    _sec=""
+                fi ;;
+        esac
+    done
+}
 
 cmd_bootinfo() {
     need_root bootinfo; need_bin kptools magiskboot
@@ -374,9 +564,9 @@ cmd_bootinfo() {
 }
 
 cmd_patch() {
-    # leafer-kp patch [--image F] [--next-slot] [--flash | --save] [--kpm F [--kpm-args A] [--kpm-event E]]... [--keep NAME]...
+    # leafer-kp patch [--image F] [--next-slot] [--flash | --save] [--kpm F [--kpm-args A] [--kpm-event E]]... [--keep NAME]... [--keep-all]
     need_root patch; need_bin kptools kpimg magiskboot
-    IMAGE=""; NEXT_SLOT=""; FLASH=false; ACC=""; CUR=""; YES=0
+    IMAGE=""; NEXT_SLOT=""; FLASH=false; ACC=""; CUR=""; YES=0; KEEP_ALL=0; KEEPS=""; NEWS=""
     flush_kpm() { [ -n "$CUR" ] && ACC="$ACC$CUR -T kpm"; CUR=""; }
     while [ $# -gt 0 ]; do
         case "$1" in
@@ -388,9 +578,22 @@ cmd_patch() {
             --kpm)
                 shift; [ -f "$1" ] || die "$1: no such file"
                 case "$1" in /*) _p="$1" ;; *) _p="$PWD/$1" ;; esac
+                _n="$(kpm_file_name "$_p")"
+                [ -n "$_n" ] && [ "$_n" != "(null)" ] || die "$1 is not a valid KPM"
                 flush_kpm; CUR=" -M $(q "$_p")"
+                _short="$_n"
+                # the boot image keeps the name in 32 bytes; kptools refuses longer ones without -N
+                if [ "$(printf '%s' "$_n" | wc -c)" -gt 31 ]; then
+                    _short="$(printf '%s' "$_n" | head -c 31)"
+                    warn "- KPM name is too long for the boot image, embedded as: $_short"
+                    CUR="$CUR -N $(q "$_short")"
+                fi
+                NEWS="$NEWS$_short
+"
                 ;;
-            --keep) shift; [ -n "$1" ] || die "--keep needs a KPM name"; flush_kpm; CUR=" -E $(q "$1")" ;;
+            --keep) shift; [ -n "$1" ] || die "--keep needs a KPM name"; flush_kpm; CUR=" -E $(q "$1")"; KEEPS="$KEEPS$1
+" ;;
+            --keep-all) KEEP_ALL=1 ;;
             --kpm-args)  shift; [ -n "$CUR" ] || die "--kpm-args must follow --kpm or --keep"; CUR="$CUR -A $(q "$1")" ;;
             --kpm-event) shift; [ -n "$CUR" ] || die "--kpm-event must follow --kpm or --keep"; CUR="$CUR -V $(q "$1")" ;;
             *) die "unknown option: $1" ;;
@@ -407,6 +610,28 @@ cmd_patch() {
     fi
 
     prepare_work; cd "$WORK" || die "cannot enter $WORK"
+    if [ "$KEEP_ALL" = 1 ] || [ -n "$KEEPS" ]; then
+        # look at what is inside the image first (boot_patch.sh reuses the unpacked files)
+        magiskboot unpack "$IMAGE" >/dev/null 2>&1 || { cleanup_work; die "unpack failed"; }
+        _inside="$(embedded_kpms)" || { cleanup_work; die "cannot read the KPMs inside the image"; }
+        while IFS= read -r _k; do
+            [ -n "$_k" ] || continue
+            printf '%s\n' "$_inside" | grep -qxF -- "$_k" || { cleanup_work; die "no KPM named $_k is embedded in this image"; }
+        done <<EOF
+$KEEPS
+EOF
+        if [ "$KEEP_ALL" = 1 ]; then
+            while IFS= read -r _k; do
+                [ -n "$_k" ] || continue
+                # a new file of the same name replaces the old one; --keep already listed it
+                printf '%s\n%s\n' "$NEWS" "$KEEPS" | grep -qxF -- "$_k" && continue
+                say "- Keeping embedded KPM: $_k"
+                ACC="$ACC -E $(q "$_k") -T kpm"
+            done <<EOF
+$_inside
+EOF
+        fi
+    fi
     eval "set -- $ACC"
     sh "$MODDIR/patch/boot_patch.sh" "$IMAGE" "$FLASH" "$@"
     _rc=$?
@@ -433,14 +658,19 @@ cmd_unpatch() {
     boot_device || die "can't locate the boot image (use --image /path/to/boot.img)"
     say "- Target: $IMAGE"
     if [ "$YES" != 1 ] && [ -t 0 ]; then
-        printf 'Remove KernelPatch from this boot image and flash it? [y/N] '; read -r _a
+        if [ -b "$IMAGE" ] || [ -c "$IMAGE" ]; then printf 'Remove KernelPatch from this boot image and flash it? [y/N] '
+        else printf 'Remove KernelPatch from this image file (the result is saved as a new file)? [y/N] '; fi
+        read -r _a
         case "$_a" in y|Y|yes) ;; *) die "aborted" ;; esac
     fi
     prepare_work; cd "$WORK" || die "cannot enter $WORK"
     sh "$MODDIR/patch/boot_unpatch.sh" "$IMAGE"
     _rc=$?
     cleanup_work
-    [ $_rc -eq 0 ] && ok "- Done. Reboot to apply: leafer-kp reboot"
+    if [ $_rc -eq 0 ]; then
+        if [ -b "$IMAGE" ] || [ -c "$IMAGE" ]; then ok "- Done. Reboot to apply: leafer-kp reboot"
+        else ok "- Done. $IMAGE was left unchanged; flash the saved image with fastboot/recovery."; fi
+    fi
     return $_rc
 }
 
@@ -482,7 +712,7 @@ cmd_bootloop() {
             else
                 row "Known-good" "${C_Y}none yet${C_0} - saved after the next confirmed boot, or run: leafer-kp bootloop snapshot"
             fi
-            row "Failed boots" "$(bl_count)   (KPM quarantine at $(bl_conf soft_after 2), restore at $(bl_conf restore_after 3))"
+            row "Failed boots" "$(bl_count)   (KPM quarantine at $(bl_soft_after), restore at $(bl_restore_after))"
             row "Quarantined" "$(bl_quarantined) item(s)"
             [ -f "$BL_DIR/last-event" ] && warn "  ! $(cat "$BL_DIR/last-event")"
             ;;
@@ -495,8 +725,8 @@ cmd_bootloop() {
                 echo "has_good=0"
             fi
             echo "count=$(bl_count)"
-            echo "soft_after=$(bl_conf soft_after 2)"
-            echo "restore_after=$(bl_conf restore_after 3)"
+            echo "soft_after=$(bl_soft_after)"
+            echo "restore_after=$(bl_restore_after)"
             echo "quarantined=$(bl_quarantined)"
             echo "last_event=$(cat "$BL_DIR/last-event" 2>/dev/null)"
             ;;
@@ -537,8 +767,8 @@ cmd_bootloop() {
             say "  Keep it on your PC: if the phone cannot boot at all, flash it from fastboot:  fastboot flash boot <file>"
             ;;
         config)
-            case "$1" in soft_after|restore_after) ;; *) die "usage: leafer-kp bootloop config <soft_after|restore_after> <number 1-9>" ;; esac
-            case "$2" in [1-9]) ;; *) die "the value must be a number between 1 and 9" ;; esac
+            case "$1" in soft_after|restore_after) ;; *) die "usage: leafer-kp bootloop config <soft_after|restore_after> <number 2-9>" ;; esac
+            case "$2" in [2-9]) ;; *) die "the value must be a number between 2 and 9 (1 would treat every normal boot as a bootloop)" ;; esac
             bl_set_conf "$1" "$2"; ok "- $1 = $2"
             ;;
         unquarantine)
@@ -573,12 +803,17 @@ ${C_B}leafer-kp${C_0} - Leafer KP Standalone, terminal edition ("Support: with N
 ${C_B}Usage:${C_0}  su -c "leafer-kp <command> [options]"      (or: su -c leafer-kp  for the menu)
 
   status                          module / KernelPatch / KPM / rehook summary
-  kpm list                        loaded KPMs
-  kpm info <name|file.kpm>        details of a loaded KPM or of a .kpm file
-  kpm load <file.kpm> [--no-boot] [--args "..."]
-                                  load a KPM now (and again at every boot unless --no-boot)
-  kpm unload <name>               unload a KPM and stop loading it at boot
-  kpm forget <name>               only stop loading it at boot
+  kpm list                        loaded and installed KPMs
+  kpm info <name|file.kpm>        details of a KPM or of a .kpm file
+  kpm embed <file.kpm> [--args "..."] [--event E] [--flash|--save] [--image F] [--next-slot]
+                                  EMBED: put the KPM into the boot image (keeps those already inside)
+  kpm install <file.kpm> [--args "..."]
+                                  INSTALL: load it at every boot, starting with the next one
+  kpm load <file.kpm> [--args "..."]
+                                  LOAD: load it now only (gone after a reboot)
+  kpm disable|enable <name>       switch an installed KPM off / on (from the next boot)
+  kpm unload <name>               unload a KPM and remove the installed copy
+  kpm uninstall <name>            only remove the installed copy
   kpm ctl <name> <args>           send a control command to a loaded KPM
   exclude list                    apps excluded from root detection
   exclude add <package>           exclude an app (applied now and at boot; by app id, like the WebUI)
@@ -588,10 +823,10 @@ ${C_B}Usage:${C_0}  su -c "leafer-kp <command> [options]"      (or: su -c leafer
   log                             what happened to the KPMs at the last boot (failed loads are kept, never deleted)
   bootinfo [--image F]            show kernel / embedded KPM info of the boot image
   patch [--image F] [--next-slot] [--flash|--save]
-        [--kpm F [--kpm-args A] [--kpm-event E]]...  [--keep NAME]...
+        [--kpm F [--kpm-args A] [--kpm-event E]]...  [--keep NAME]...  [--keep-all]
                                   patch the boot image with the bundled kpimg
                                   (--flash writes it to the device, --save stores it in Download)
-                                  (--keep re-embeds a KPM that is already inside the image)
+                                  (--keep / --keep-all re-embed KPMs that are already inside the image)
   unpatch [--image F] [--next-slot]
                                   remove KernelPatch from the boot image and flash it
   bootloop [status|enable|disable|snapshot|restore|export|config|unquarantine|ack|log|purge]
@@ -613,31 +848,45 @@ cmd_menu() {
         say "${C_B}Leafer KP Standalone${C_0} - menu"
         say "  1) Status"
         say "  2) KPM: list"
-        say "  3) KPM: load a .kpm file"
-        say "  4) KPM: unload"
-        say "  5) Exclude list"
-        say "  6) Exclude: add app"
-        say "  7) Exclude: remove app"
-        say "  8) Rehook: enable / disable"
-        say "  9) Patch boot image (bundled kpimg)"
-        say " 10) Unpatch boot image"
-        say " 11) Reboot"
+        say "  3) KPM: Embed   (into the boot image)"
+        say "  4) KPM: Install (load at every boot)"
+        say "  5) KPM: Load    (now only)"
+        say "  6) KPM: unload / remove"
+        say "  7) KPM: enable / disable"
+        say "  8) Exclude list"
+        say "  9) Exclude: add app"
+        say " 10) Exclude: remove app"
+        say " 11) Rehook: enable / disable"
+        say " 12) Patch boot image (bundled kpimg)"
+        say " 13) Unpatch boot image"
+        say " 14) Reboot"
         say "  0) Quit"
         printf '> '; read -r _c || break
         case "$_c" in
             1) cmd_status ;;
             2) cmd_kpm list ;;
-            3) printf 'Path of the .kpm file: '; read -r _f; [ -n "$_f" ] && cmd_kpm load "$_f" ;;
-            4) cmd_kpm list; printf 'Name to unload: '; read -r _f; [ -n "$_f" ] && cmd_kpm unload "$_f" ;;
-            5) cmd_exclude list ;;
-            6) printf 'Package name: '; read -r _f; [ -n "$_f" ] && cmd_exclude add "$_f" ;;
-            7) cmd_exclude list; printf 'Package name: '; read -r _f; [ -n "$_f" ] && cmd_exclude remove "$_f" ;;
-            8) cmd_rehook status; printf 'enable / disable (empty = cancel): '; read -r _f
+            3) printf 'Path of the .kpm file: '; read -r _f
+               if [ -n "$_f" ]; then
+                   printf 'Write the patched image to the device? [y/N] '; read -r _w
+                   case "$_w" in y|Y) (cmd_kpm embed "$_f" --flash -y) ;; *) (cmd_kpm embed "$_f" --save) ;; esac
+               fi ;;
+            4) printf 'Path of the .kpm file: '; read -r _f; [ -n "$_f" ] && (cmd_kpm install "$_f") ;;
+            5) printf 'Path of the .kpm file: '; read -r _f; [ -n "$_f" ] && (cmd_kpm load "$_f") ;;
+            6) cmd_kpm list; printf 'Name: '; read -r _f; [ -n "$_f" ] && (cmd_kpm unload "$_f") ;;
+            7) cmd_kpm list; printf 'Name: '; read -r _f
+               if [ -n "$_f" ]; then
+                   printf 'enable / disable (empty = cancel): '; read -r _w
+                   case "$_w" in enable|disable) (cmd_kpm "$_w" "$_f") ;; esac
+               fi ;;
+            8) cmd_exclude list ;;
+            9) printf 'Package name: '; read -r _f; [ -n "$_f" ] && cmd_exclude add "$_f" ;;
+            10) cmd_exclude list; printf 'Package name: '; read -r _f; [ -n "$_f" ] && cmd_exclude remove "$_f" ;;
+            11) cmd_rehook status; printf 'enable / disable (empty = cancel): '; read -r _f
                case "$_f" in enable|disable) cmd_rehook "$_f" ;; esac ;;
-            9) printf 'Write the patched image to the device? [y/N] '; read -r _f
+            12) printf 'Write the patched image to the device? [y/N] '; read -r _f
                case "$_f" in y|Y) (cmd_patch --flash -y) ;; *) (cmd_patch --save) ;; esac ;;
-            10) (cmd_unpatch) ;;
-            11) cmd_reboot ;;
+            13) (cmd_unpatch) ;;
+            14) cmd_reboot ;;
             0|q|Q|exit) break ;;
             *) warn "?" ;;
         esac

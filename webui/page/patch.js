@@ -1,5 +1,5 @@
 import { exec, spawn, toast } from 'kernelsu-alt';
-import { modDir, escapeShell, escapeHtml, isSafeKpmName } from '../index.js';
+import { modDir, escapeHtml, shq } from '../index.js';
 import { handleFileUpload, uploadFile } from './kpm.js';
 import { getString } from '../language.js';
 
@@ -50,6 +50,21 @@ let kimgInfo = { banner: '', patched: false };
 let kpimgInfo = { version: '', compile_time: '', config: '' };
 let existedExtras = [];
 let newExtras = [];
+let imageParsed = false; // until then the embedded KPMs are unknown, so patching would drop them
+let uploads = 0;
+let workReady = Promise.resolve(); // the work directory is being emptied while this is pending
+
+function syncStartButton() {
+    document.getElementById('start').disabled = !imageParsed || uploads > 0;
+}
+
+// The boot image keeps a KPM name in 32 bytes (31 + NUL); kptools refuses longer ones without -N.
+function bootImageName(name) {
+    const encoder = new TextEncoder();
+    let short = name;
+    while (encoder.encode(short).length > 31) short = short.slice(0, -1);
+    return short;
+}
 
 async function getKpimgInfo() {
     if (kpimgInfo.version) {
@@ -90,6 +105,8 @@ async function parseBootimg() {
     if (import.meta.env.DEV) {
         document.getElementById('kernel-info').textContent = `6.18-Linux`;
         document.getElementById('kernel').classList.remove('animate-hidden');
+        imageParsed = true;
+        syncStartButton();
         return;
     }
 
@@ -107,7 +124,7 @@ async function parseBootimg() {
     });
 
     if (errno !== 0) {
-        toast(getString('msg_failed_parse_kernel', stderr));
+        toast(`${getString('msg_failed_parse_kernel')} ${stderr}`);
         return;
     }
 
@@ -116,6 +133,7 @@ async function parseBootimg() {
     if (ini.kernel) {
         kimgInfo.banner = ini.kernel.banner;
         kimgInfo.patched = ini.kernel.patched === 'true';
+        existedExtras = []; // never keep the list of a previously parsed image
 
         // Kernel info card
         document.getElementById('kernel-info').textContent = kimgInfo.banner;
@@ -123,7 +141,6 @@ async function parseBootimg() {
 
         if (kimgInfo.patched && ini.kpimg) {
             // Parse extras
-            existedExtras = [];
             let kpmNum = parseInt(ini.kernel.extra_num);
             if (isNaN(kpmNum) && ini.extras) {
                 kpmNum = parseInt(ini.extras.num);
@@ -148,22 +165,33 @@ async function parseBootimg() {
                 }
             }
         }
+        // a file added before the image was read replaces the embedded KPM of the same name
+        existedExtras = existedExtras.filter(old => !newExtras.some(extra => bootImageName(extra.name) === old.name));
+        imageParsed = true;
+        syncStartButton();
         renderKpmList();
     }
 }
 
 async function extractAndParseBootimg() {
+    imageParsed = false;
+    syncStartButton();
     if (bootDev) {
         document.getElementById('bootimg').classList.remove('animate-hidden');
+        // the command line front-end shares this directory and removes it when it is done
+        await exec(`mkdir -p ${modDir}/tmp && cp ${modDir}/bin/kpimg ${modDir}/tmp/`);
         extractBootimg(bootDev);
         return;
     }
 
-    // Prepare work directory
-    const prepare = spawn(`mkdir -p ${modDir}/tmp && rm -rf ${modDir}/tmp/* && cp ${modDir}/bin/kpimg ${modDir}/tmp/`);
-    await new Promise((resolve) => {
+    // Prepare work directory: files uploaded earlier are removed with it
+    newExtras = [];
+    renderKpmList();
+    workReady = new Promise((resolve) => {
+        const prepare = spawn(`mkdir -p ${modDir}/tmp && rm -rf ${modDir}/tmp/* && cp ${modDir}/bin/kpimg ${modDir}/tmp/`);
         prepare.on('exit', () => resolve());
     });
+    await workReady;
 
     // get slot and device
     const result = spawn('busybox', ['sh', `${modDir}/patch/boot_extract.sh`], {
@@ -186,7 +214,7 @@ async function extractAndParseBootimg() {
     });
 
     if (errno !== 0 && !import.meta.env.DEV) {
-        toast(getString('msg_boot_extract_failed'), stderr);
+        toast(`${getString('msg_boot_extract_failed')} ${stderr}`);
         document.getElementById('bootimg-device').textContent = getString('msg_failed_locate_boot');
         return;
     }
@@ -203,7 +231,7 @@ async function extractAndParseBootimg() {
 
 function renderKpmList() {
     const list = document.getElementById('kpm-embed-list');
-    list.innerHTML = '';
+    list.querySelectorAll('.module-card:not(.uploading)').forEach(card => card.remove());
 
     const createCard = (item, index, isNew) => {
         const card = document.createElement('div');
@@ -280,23 +308,25 @@ function openOptionDialog(item) {
 
 async function embedKPM() {
     const embedBtn = document.getElementById('embed');
-    const startBtn = document.getElementById('start');
     handleFileUpload('.kpm', 'kpm-embed-list', async (file, onProgress, signal) => {
         embedBtn.disabled = true;
-        startBtn.disabled = true;
+        uploads++;
+        syncStartButton();
 
         // Generate random filename
         const randName = Math.random().toString(36).substring(7) + '.kpm';
         const tmpPath = `${modDir}/tmp/${randName}`;
 
         try {
+            await workReady;
             await uploadFile(file, tmpPath, onProgress, signal);
         } catch (e) {
             exec(`rm -f ${tmpPath}`);
             throw e;
         } finally {
             embedBtn.disabled = false;
-            startBtn.disabled = false;
+            uploads--;
+            syncStartButton();
         }
 
         const result = await exec(`kptools -l -M "${randName}"`, {
@@ -310,7 +340,17 @@ async function embedKPM() {
         }
 
         const ini = parseIni(result.stdout);
-        if (ini.kpm) {
+        if (ini.kpm && ini.kpm.name && ini.kpm.name !== '(null)') {
+            const shortName = bootImageName(ini.kpm.name);
+            // two KPMs of one name cannot both load: the new file replaces the old one
+            const replaced = existedExtras.some(old => old.name === shortName);
+            existedExtras = existedExtras.filter(old => old.name !== shortName);
+            newExtras = newExtras.filter(extra => bootImageName(extra.name) !== shortName);
+            if (shortName !== ini.kpm.name) {
+                toast(getString('msg_kpm_name_shortened', shortName));
+            } else {
+                toast(getString(replaced ? 'msg_kpm_replaced' : 'msg_kpm_press_start', shortName));
+            }
             newExtras.push({
                 type: 'KPM',
                 name: ini.kpm.name,
@@ -356,17 +396,18 @@ function patch(type) {
         // New kpm
         newExtras.forEach(extra => {
             args.push('-M', `${modDir}/tmp/${extra.fileName}`);
-            if (extra.args) args.push('-A', escapeShell(extra.args));
-            if (extra.event) args.push('-V', extra.event);
+            if (bootImageName(extra.name) !== extra.name) args.push('-N', shq(bootImageName(extra.name)));
+            // spawn() joins the arguments into one shell command line: quote every free-text value
+            if (extra.args) args.push('-A', shq(extra.args));
+            if (extra.event) args.push('-V', shq(extra.event));
             args.push('-T', 'kpm');
         });
 
         // Embeded kpm
         existedExtras.forEach(extra => {
-            if (!isSafeKpmName(extra.name)) return; // never pass an odd name through the shell
-            args.push('-E', extra.name);
-            if (extra.args) args.push('-A', escapeShell(extra.args));
-            if (extra.event) args.push('-V', extra.event);
+            args.push('-E', shq(extra.name)); // skipping one here would silently remove it from the image
+            args.push('-A', shq(extra.args || '')); // without -A kptools keeps the old value, so clearing would do nothing
+            if (extra.event) args.push('-V', shq(extra.event));
             args.push('-T', 'kpm');
         });
     } else {
@@ -393,9 +434,13 @@ function patch(type) {
             bootSlot = '';
             bootDev = '';
             kimgInfo = { banner: '', patched: false };
+            existedExtras = [];
             newExtras = [];
+            exec(`rm -rf ${modDir}/tmp`);
+        } else {
+            // keep the uploaded KPMs so that the user can retry; drop the half-made images
+            exec(`cd ${modDir}/tmp && rm -f kernel kernel.ori new-boot.img`);
         }
-        exec(`rm -rf ${modDir}/tmp`);
     });
 }
 

@@ -12,12 +12,9 @@ set_prop() {
     local value="$2"
     local file="$3"
 
-    if ! grep -q "^$prop=" "$file"; then
-        echo "$prop=$value" >> "$file"
-        return
-    fi
-    sed "s/^$prop=.*/$prop=$value/" "$file" > "$file.tmp"
-    cat "$file.tmp" > "$file"
+    # No sed replacement here: the value is free text ("/" or "&" in it would break sed and empty the file).
+    { grep -v "^$prop=" "$file"; printf '%s=%s\n' "$prop" "$value"; } > "$file.tmp"
+    grep -q "^id=" "$file.tmp" && cat "$file.tmp" > "$file" # never replace module.prop with a broken copy
     rm -f "$file.tmp"
 }
 

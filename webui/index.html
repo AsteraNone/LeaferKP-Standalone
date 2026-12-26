@@ -162,13 +162,29 @@
             <!-- KPM -->
             <div id="kpm-page" class="page">
                 <div class="page-content">
-                    <div class="module-list content-padding fab-padding" id="kpm-list"></div>
-                    <div class="empty-list" id="kpm-empty-msg" data-i18n="msg_no_module_loaded">No module loaded</div>
-                </div>
-                <div class="fab-container">
-                    <md-fab variant="primary" aria-label="load" id="load">
-                        <md-icon slot="icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960"><path d="M440-120v-320H120v-80h320v-320h80v320h320v80H520v320h-80Z"/></svg></md-icon>
-                    </md-fab>
+                    <div class="kpm-add content-padding">
+                        <div class="kpm-actions">
+                            <md-filled-button id="kpm-embed">
+                                <md-icon slot="icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960"><path d="M480-320 280-520l56-58 104 104v-326h80v326l104-104 56 58-200 200ZM240-160q-33 0-56.5-23.5T160-240v-120h80v120h480v-120h80v120q0 33-23.5 56.5T720-160H240Z"/></svg></md-icon>
+                                <span data-i18n="button_kpm_embed">Embed</span>
+                            </md-filled-button>
+                            <md-filled-tonal-button id="kpm-install">
+                                <md-icon slot="icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960"><path d="M440-280h80v-160h160v-80H520v-160h-80v160H280v80h160v160ZM200-120q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h560q33 0 56.5 23.5T840-760v560q0 33-23.5 56.5T760-120H200Zm0-80h560v-560H200v560Z"/></svg></md-icon>
+                                <span data-i18n="button_kpm_install">Install</span>
+                            </md-filled-tonal-button>
+                            <md-outlined-button id="load">
+                                <md-icon slot="icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960"><path d="M320-200v-560l440 280-440 280Zm80-280Zm0 134 210-134-210-134v268Z"/></svg></md-icon>
+                                <span data-i18n="button_kpm_load">Load</span>
+                            </md-outlined-button>
+                        </div>
+                        <ul class="kpm-hints">
+                            <li data-i18n="kpm_hint_embed">Embed: written into the boot image, active from the start of every boot.</li>
+                            <li data-i18n="kpm_hint_install">Install: loaded automatically at every boot.</li>
+                            <li data-i18n="kpm_hint_load">Load: runs now only, gone after a reboot.</li>
+                        </ul>
+                    </div>
+                    <div class="module-list content-padding" id="kpm-list"></div>
+                    <div class="empty-list kpm-empty" id="kpm-empty-msg" data-i18n="msg_no_module_loaded">No module loaded</div>
                 </div>
             </div>
             <!-- Exclude -->
@@ -290,10 +306,18 @@
                         <span class="pill"><span class="lf-gear"></span><span data-i18n="about_gallery">Just a random gallery :)</span></span>
                     </figure>
 
+                    <div class="gallery-source content-padding">
+                        <div class="gallery-credit">Art: Stella Sora © Yostar · via Stella Sora Wiki, CC BY-SA 4.0</div>
+                        <div class="gallery-links">
+                            <button type="button" class="gallery-link" data-link="gallery1"><md-ripple></md-ripple>Link 1</button>
+                            <button type="button" class="gallery-link" data-link="gallery2"><md-ripple></md-ripple>Link 2</button>
+                        </div>
+                    </div>
+
                     <div class="card content-padding about-credits">
                         <div><b data-i18n="about_credits">Credits</b></div>
                         <div>KernelPatch © bmax121 · KPatch-Next © rifsxd &amp; contributors · KPatch-Next Module &amp; WebUI © KOWX712 · APatch boot scripts © bmax121 · magiskboot © topjohnwu</div>
-                        <div data-i18n="about_artwork">Gallery artwork: CC BY-NC-SA 4.0</div>
+                        <div>Gallery art: Stella Sora © Yostar · via Stella Sora Wiki, CC BY-SA 4.0</div>
                         <div data-i18n="about_licenses">Licenses: Leafer KernelPatch GPL-2.0 · Leafer KP Standalone GPL-3.0 · WebUI MIT</div>
                     </div>
                 </div>
@@ -378,19 +402,16 @@
                 <md-filled-button class="confirm" disabled data-i18n="button_ok">OK</md-filled-button>
             </div>
         </md-dialog>
-        <!-- KPM load -->
-        <md-dialog id="load-dialog">
-            <div slot="headline" data-i18n="title_kpmodule">KPModule</div>
+        <!-- KPM install / load -->
+        <md-dialog class="text-field-dialog" id="load-dialog">
+            <div slot="headline" class="kpm-dialog-title"></div>
             <div slot="content">
-                <div id="load-module-msg"></div>
-                <label class="checkbox-item">
-                    <md-checkbox></md-checkbox>
-                    <span data-i18n="label_load_temporarily">Load temporarily</span>
-                </label>
+                <div class="kpm-dialog-msg"></div>
+                <md-outlined-text-field class="kpm-dialog-args" label="Parameters (optional)" data-i18n="label_parameters_optional"></md-outlined-text-field>
             </div>
             <div slot="actions">
                 <md-text-button class="cancel" data-i18n="button_cancel">Cancel</md-text-button>
-                <md-text-button class="confirm" data-i18n="button_load">Load</md-text-button>
+                <md-text-button class="confirm" data-i18n="button_ok">OK</md-text-button>
             </div>
         </md-dialog>
         <md-dialog id="unload-dialog">

@@ -31,7 +31,6 @@
     <!-- Labels -->
     <string name="label_input_control_parameters">Вхідні параметри керування:</string>
     <string name="label_parameters">Параметри</string>
-    <string name="label_load_temporarily">Тимчасово завантажити</string>
     <string name="label_show_system_app">Показувати системні додатки</string>
     <string name="label_system_default">Системні за замовчуванням</string>
     <string name="label_trigger_event">Тригерна подія</string>
@@ -61,7 +60,6 @@
     <string name="msg_no_module_loaded">Модулі не завантажені</string>
     <string name="msg_no_app_found">Не знайдено жодного додатка</string>
     <string name="msg_no_module_found">Модуль не знайдено</string>
-    <string name="msg_module_loaded">%1$s буде завантажено.</string>
     <string name="msg_unload_module">Вивантажити модуль %1$s?</string>
     <string name="msg_redirecting_to">Перенаправлення на %1$s</string>
     <string name="msg_failed_open_link">Не вдалося відкрити посилання за допомогою exec</string>

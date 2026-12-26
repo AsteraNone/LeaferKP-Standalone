@@ -31,7 +31,6 @@
     <!-- Labels -->
     <string name="label_input_control_parameters">Введите параметры управления:</string>
     <string name="label_parameters">Параметры</string>
-    <string name="label_load_temporarily">Загрузить временно</string>
     <string name="label_show_system_app">Показывать системные приложения</string>
     <string name="label_system_default">По умолчанию (системный)</string>
     <string name="label_trigger_event">Событие-триггер</string>
@@ -61,7 +60,6 @@
     <string name="msg_no_module_loaded">Модуль не загружен</string>
     <string name="msg_no_app_found">Приложения не найдены</string>
     <string name="msg_no_module_found">Модули не найдены</string>
-    <string name="msg_module_loaded">%1$s будет загружен.</string>
     <string name="msg_unload_module">Выгрузить модуль %1$s?</string>
     <string name="msg_redirecting_to">Переход к %1$s</string>
     <string name="msg_failed_open_link">Не удалось открыть ссылку через exec</string>

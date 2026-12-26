@@ -108,6 +108,7 @@ if [ "$FLASH_TO_DEVICE" = "true" ]; then
     rc=$?
     if [ $rc -ne 0 ]; then
       >&2 echo "! Flash error: $rc"
+      [ $rc -eq 3 ] && >&2 echo "! The boot partition may be half written: DO NOT reboot. Flash again, or restore your stock boot image."
       save_image_to_storage "new-boot.img"
       exit 1
     fi
@@ -118,6 +119,6 @@ if [ "$FLASH_TO_DEVICE" = "true" ]; then
     exit 1
   fi
 else
-  save_image_to_storage "new-boot.img"
+  save_image_to_storage "new-boot.img" || exit 1
   echo "- Successfully Patched!"
 fi

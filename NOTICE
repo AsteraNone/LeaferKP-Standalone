@@ -20,5 +20,10 @@ version handling in build.sh, CI. Original copyright notices and license texts a
 The ASTERA redesign mock-up was used as a visual concept for the WebUI.
 
 "Leafer", the Leafer logos and the Leafer wordmark are NOT licensed under the GPL/MIT; see BRANDING.md.
-The pictures in webui/public/gallery/ (night-aurora.webp, night-lake.webp) are licensed under CC BY-NC-SA 4.0
-(https://creativecommons.org/licenses/by-nc-sa/4.0/), Copyright (C) 2026 Leafer contributors. See BRANDING.md.
+webui/public/gallery/night-aurora.webp and night-lake.webp are licensed under CC BY-NC-SA 4.0
+(https://creativecommons.org/licenses/by-nc-sa/4.0/), Copyright (C) 2026 Leafer contributors.
+
+webui/public/gallery/stella-sora-*.webp are story artwork from the game Stella Sora, (C) Yostar and the respective
+rights holders, taken from the Stella Sora Wiki (https://stellasora.miraheze.org/), whose content is offered under
+CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/) unless otherwise noted; resized and converted to WebP.
+The Leafer contributors do not own them and license them to no one. See webui/public/gallery/LICENSE.md.

@@ -31,7 +31,6 @@
     <!-- Labels -->
     <string name="label_input_control_parameters">Input control parameters:</string>
     <string name="label_parameters">Parameters</string>
-    <string name="label_load_temporarily">Load temporarily</string>
     <string name="label_show_system_app">Show system app</string>
     <string name="label_system_default">System Default</string>
     <string name="label_trigger_event">Trigger Event</string>
@@ -61,7 +60,6 @@
     <string name="msg_no_module_loaded">No module loaded</string>
     <string name="msg_no_app_found">No app found</string>
     <string name="msg_no_module_found">No module found</string>
-    <string name="msg_module_loaded">%1$s will be loaded.</string>
     <string name="msg_unload_module">Unload %1$s module?</string>
     <string name="msg_redirecting_to">Redirecting to %1$s</string>
     <string name="msg_failed_open_link">Failed to open link with exec</string>
@@ -70,6 +68,7 @@
     <string name="msg_failed_locate_boot">Failed to locate boot image</string>
     <string name="msg_invalid_kpm_file">Invalid KPM file</string>
     <string name="msg_could_not_parse_kpm">Could not parse KPM info</string>
+    <string name="msg_kpm_name_shortened">The KPM name is too long for the boot image, it will be embedded as: %1$s</string>
     <string name="msg_error_no_boot_image">Error: No boot image found.</string>
     <string name="msg_please_select_file">Please select a %1$s file</string>
     <string name="msg_please_wait">Please wait...</string>
@@ -109,7 +108,6 @@
     <string name="about_gallery">Just a random gallery :)</string>
     <string name="about_credits">Credits</string>
     <string name="about_licenses">Licenses: Leafer KernelPatch GPL-2.0 · Leafer KP Standalone GPL-3.0 · WebUI MIT</string>
-    <string name="about_artwork">Gallery artwork: CC BY-NC-SA 4.0</string>
     <string name="group_bootloop">Bootloop protection</string>
     <string name="title_bootloop">Bootloop protection</string>
     <string name="title_bootloop_backup">Save current boot image</string>
@@ -124,4 +122,32 @@
     <string name="msg_bootloop_restore_confirm">This overwrites the boot partition with the last boot image that booted fine. Reboot afterwards to use it.</string>
     <string name="msg_bootloop_restored">Restored. Reboot to use it.</string>
     <string name="button_restore">Restore</string>
+    <!-- KPM: Embed / Install / Load -->
+    <string name="button_kpm_embed">Embed</string>
+    <string name="button_kpm_install">Install</string>
+    <string name="button_kpm_load">Load</string>
+    <string name="button_control">Control</string>
+    <string name="button_remove">Remove</string>
+    <string name="kpm_hint_embed">Embed: written into the boot image, active from the start of every boot.</string>
+    <string name="kpm_hint_install">Install: loaded automatically at every boot.</string>
+    <string name="kpm_hint_load">Load: runs now only, gone after a reboot.</string>
+    <string name="label_parameters_optional">Parameters (optional)</string>
+    <string name="label_kpm_enabled">Load at boot</string>
+    <string name="info_installed">INSTALLED</string>
+    <string name="info_disabled">DISABLED</string>
+    <string name="msg_kpm_install_confirm">%1$s will be loaded at every boot, starting with the next reboot.</string>
+    <string name="msg_kpm_load_confirm">%1$s will be loaded now. It is gone after a reboot.</string>
+    <string name="msg_kpm_replace_installed">This replaces the installed copy.</string>
+    <string name="msg_kpm_installed_ok">Installed %1$s; takes effect after reboot</string>
+    <string name="msg_kpm_install_failed">Failed to install %1$s</string>
+    <string name="msg_kpm_pending">Not loaded now: it loads at the next boot.</string>
+    <string name="msg_kpm_off">Switched off: it will not load at boot.</string>
+    <string name="msg_kpm_off_running">Switched off: still running until you reboot.</string>
+    <string name="msg_kpm_enabled_ok">%1$s will load from the next boot</string>
+    <string name="msg_kpm_disabled_ok">%1$s will not load from the next boot</string>
+    <string name="msg_kpm_uninstall">Remove %1$s? It will no longer be loaded at boot.</string>
+    <string name="msg_kpm_unload_installed">Unload %1$s and remove it from boot?</string>
+    <string name="msg_kpm_embedded_only">Embedded in the boot image. To remove it, patch again without it.</string>
+    <string name="msg_kpm_press_start">%1$s added. Press Start to write it into the boot image.</string>
+    <string name="msg_kpm_replaced">%1$s replaces the embedded KPM of the same name. Press Start to write it.</string>
 </resources>

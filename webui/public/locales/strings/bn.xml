@@ -31,7 +31,6 @@
     <!-- Labels -->
     <string name="label_input_control_parameters">নিয়ন্ত্রণ প্যারামিটার ইনপুট করুন:</string>
     <string name="label_parameters">প্যারামিটার</string>
-    <string name="label_load_temporarily">সাময়িকভাবে লোড করুন</string>
     <string name="label_show_system_app">সিস্টেম অ্যাপ দেখান</string>
     <string name="label_system_default">সিস্টেম ডিফল্ট</string>
     <string name="label_trigger_event">ট্রিগার ইভেন্ট</string>
@@ -60,7 +59,6 @@
     <string name="msg_no_module_loaded">কোনো মডিউল লোড করা নেই</string>
     <string name="msg_no_app_found">কোনো অ্যাপ পাওয়া যায়নি</string>
     <string name="msg_no_module_found">কোনো মডিউল পাওয়া যায়নি</string>
-    <string name="msg_module_loaded">%1$s লোড করা হবে।</string>
     <string name="msg_unload_module">%1$s মডিউল আনলোড করবেন?</string>
     <string name="msg_redirecting_to">%1$s-এ রিডাইরেক্ট করা হচ্ছে</string>
     <string name="msg_failed_open_link">exec দিয়ে লিঙ্ক খুলতে ব্যর্থ</string>

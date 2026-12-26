@@ -44,22 +44,46 @@ Useful variants:
 | `patch --next-slot` | Target the other A/B slot (e.g. after an OTA). |
 | `patch --kpm demo.kpm --kpm-args "x" --kpm-event pre-kernel-init` | Embed a KPM into the kernel image (several `--kpm` allowed; `--kpm-args` / `--kpm-event` apply to the `--kpm` before them). |
 | `patch --keep hello` | Keep a KPM that is already embedded in the image (see `bootinfo`); needed when you re-patch an image whose KPMs you want to retain. |
+| `patch --keep-all` | Keep every KPM that is already embedded in the image. |
 | `unpatch` | Remove KernelPatch from the boot image and flash it. |
+| `unpatch --image /sdcard/boot.img` | Remove KernelPatch from an image file. The file is left unchanged; the result is saved in `/sdcard/Download`. |
 
 > Back up your original `boot.img` first. The same compatibility checks as in the WebUI apply
 > (`CONFIG_KALLSYMS_ALL=y` required, built-in KPM unsupported).
+
+## KPMs: Embed, Install, Load
+
+The same three choices as the buttons on the WebUI's KPM page (and as in APatch):
+
+| Choice | Command | Takes effect | After a reboot |
+| --- | --- | --- | --- |
+| **Embed** | `kpm embed <file.kpm>` | after flashing the patched image and rebooting | stays (part of the boot image) |
+| **Install** | `kpm install <file.kpm>` | from the next boot | stays (loaded at every boot) |
+| **Load** | `kpm load <file.kpm>` | immediately | gone |
+
+```sh
+leafer-kp kpm embed hello.kpm --flash           # keeps the KPMs already in the image; --save (default) only writes a file
+leafer-kp kpm embed hello.kpm --args "x" --event pre-kernel-init --flash
+leafer-kp kpm install /sdcard/Download/hello.kpm --args "x"     # arguments are saved and used at every boot
+leafer-kp kpm load /sdcard/Download/hello.kpm --args "x"
+
+leafer-kp kpm list                      # loaded and installed KPMs, with [embedded] / [loads at boot] / [disabled] / [temporary]
+leafer-kp kpm info hello                # a KPM by name, or a .kpm file path
+leafer-kp kpm ctl hello "some control args"
+leafer-kp kpm disable hello             # keep it installed, but do not load it from the next boot
+leafer-kp kpm enable hello
+leafer-kp kpm unload hello              # unload now and remove the installed copy
+leafer-kp kpm uninstall hello           # only remove the installed copy
+```
+
+To remove an **embedded** KPM, patch again and `--keep` only the ones you want.
+
+> Since 0.0.5 `kpm load` is temporary. To have a KPM loaded at every boot use `kpm install`.
 
 ## Daily use
 
 ```sh
 leafer-kp status                         # active/inactive, KernelPatch version, KPM count, rehook, exclude count
-leafer-kp kpm list
-leafer-kp kpm load /sdcard/Download/hello.kpm         # loads now AND at every boot
-leafer-kp kpm load /sdcard/Download/hello.kpm --no-boot
-leafer-kp kpm info hello                  # loaded module, or a .kpm file path
-leafer-kp kpm ctl hello "some control args"
-leafer-kp kpm unload hello                # also stops loading it at boot
-leafer-kp kpm forget hello                # only stop loading it at boot
 
 leafer-kp exclude list
 leafer-kp exclude add com.example.app     # applied immediately and at every boot (by app id, like the WebUI)

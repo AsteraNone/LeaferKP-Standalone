@@ -1,0 +1,29 @@
+name: Mirror to GitLab
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["**"]
+  # tags made by another workflow do not trigger "push", so also sync once a day
+  schedule:
+    - cron: "23 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: mirror-gitlab
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    env:
+      GITLAB_NAMESPACE: AsteraNone # your GitLab username or group
+      GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
+    steps:
+      - name: Push all branches and tags
+        run: |
+          if [ -z "$GITLAB_TOKEN" ]; then echo "Secret GITLAB_TOKEN is not set"; exit 1; fi
+          git clone --quiet --mirror "${{ github.server_url }}/${{ github.repository }}.git" repo.git
+          git -C repo.git push "https://oauth2:${GITLAB_TOKEN}@gitlab.com/${GITLAB_NAMESPACE}/${{ github.event.repository.name }}.git" \
+            '+refs/heads/*:refs/heads/*' '+refs/tags/*:refs/tags/*'

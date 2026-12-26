@@ -1,5 +1,5 @@
 import { listPackages, getPackagesInfo, exec } from 'kernelsu-alt';
-import { modDir, persistDir, escapeHtml } from '../index.js';
+import { modDir, persistDir, escapeHtml, shq } from '../index.js';
 import { getString } from '../language.js';
 import { setupPullToRefresh } from '../pull-to-refresh.js';
 import fallbackIcon from '../icon.png';
@@ -77,7 +77,7 @@ async function saveExcludedList(excludedApps) {
         localStorage.setItem('leafer-kp_excluded_mock', csvContent);
         return;
     }
-    await exec(`echo "${csvContent}" > ${persistDir}/package_config`);
+    await exec(`printf '%s\\n' ${shq(csvContent)} > ${persistDir}/package_config`);
 }
 
 async function renderAppList() {
@@ -109,8 +109,9 @@ async function renderAppList() {
 
             const list = lines.map(line => {
                 const parts = line.split(',');
-                if (parts.length < 4) return null;
-                return { packageName: parts[0].trim(), uid: parseInt(parts[3]) };
+                // a config imported from APatch also has lines with exclude=0 (root allowed apps)
+                if (parts.length < 4 || parts[1].trim() !== '1') return null;
+                return { packageName: parts[0].trim(), uid: parseInt(parts[3]) % 100000 };
             }).filter(item => item !== null);
 
 
@@ -218,7 +219,9 @@ async function renderAppList() {
                     saveTimeout = setTimeout(() => {
                         saveExcludedList(excludedApps);
                     }, 500);
-                    exec(`kpatch exclude_set ${realUid} ${isSelected ? 1 : 0}`, { env: { PATH: `${modDir}/bin` } });
+                    // packages can share a user id: it stays excluded while one of them still is
+                    const stillExcluded = isSelected || excludedApps.some(e => e.uid % 100000 === realUid);
+                    exec(`kpatch exclude_set ${realUid} ${stillExcluded ? 1 : 0}`, { env: { PATH: `${modDir}/bin` } });
                 });
 
                 appItemMap.set(appKey, item);

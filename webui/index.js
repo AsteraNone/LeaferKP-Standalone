@@ -48,16 +48,6 @@ export function fileKey(name) {
     return key || '_';
 }
 
-// A KPM name that may be passed to kptools as-is (-E <name>).
-export function isSafeKpmName(name) {
-    return /^[A-Za-z0-9._@+-]+$/.test(String(name ?? ''));
-}
-
-export function escapeShell(cmd) {
-    if (cmd === '' || cmd === null || cmd === undefined) return '""';
-    return '"' + cmd.replace(/[\\"$`'[\]]/g, '\\$&') + '"';
-}
-
 export async function initInfo() {
     const result = await exec('uname -r && getprop ro.build.version.release && getprop ro.build.fingerprint && getenforce');
     if (import.meta.env.DEV) { // vite debug
@@ -142,7 +132,7 @@ function getMaxChunkSize() {
 export function linkRedirect(link) {
     toast(getString('msg_redirecting_to', link));
     setTimeout(() => {
-        exec(`am start -a android.intent.action.VIEW -d ${link}`)
+        exec(`am start -a android.intent.action.VIEW -d ${shq(link)}`)
             .then(({ errno }) => {
                 if (errno !== 0) {
                     toast(getString('msg_failed_open_link'));

@@ -100,8 +100,8 @@ function switchPage(pageId, title, navId = null, onBack = navigateToHome) {
 }
 
 // Patch/UnPatch
-function preparePatchUI(title, isUnpatch) {
-    switchPage('patch-page', title);
+function preparePatchUI(title, isUnpatch, onBack) {
+    switchPage('patch-page', title, null, onBack);
     document.querySelector('.trailing-btn').style.display = 'flex';
     document.getElementById('patch-terminal').innerHTML = '';
     document.getElementById('reboot-fab').classList.add('hide');
@@ -135,6 +135,14 @@ function navigateToPatch() {
     preparePatchUI(getString('title_patch'), false);
     patchModule.getKpimgInfo();
     patchModule.extractAndParseBootimg();
+}
+
+// "Embed" on the KPM page: the patch page with the file picker open. Must run directly in the click handler.
+export function navigateToEmbed() {
+    preparePatchUI(getString('title_patch'), false, navigateToKPM);
+    patchModule.getKpimgInfo();
+    patchModule.extractAndParseBootimg();
+    patchModule.embedKPM();
 }
 
 function navigateToUnPatch() {

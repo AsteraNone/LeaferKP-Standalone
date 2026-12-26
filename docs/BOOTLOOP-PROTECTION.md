@@ -36,7 +36,7 @@ booting, puts it back. It is on by default and can be switched off in *Settings 
   - copy the known-good image to your PC with `su -c "leafer-kp bootloop export"` and flash it from fastboot if needed.
 - Your root manager has its own safe mode / bootloop handling and may disable modules after a number of failed boots — possibly
   before step 2 would run. If automatic restore never triggers on your setup, lower the threshold:
-  `leafer-kp bootloop config restore_after 2`.
+  `leafer-kp bootloop config restore_after 2`. The lowest value is 2: with 1, every normal boot would count as a bootloop.
 - Failed boots are counted from "the previous boot did not stay up for a minute", so a boot that crashes later than that
   is not recognised as a bootloop.
 - The saved image lives in `/data`. It is removed when the module is uninstalled.
@@ -48,7 +48,7 @@ su -c "leafer-kp bootloop"                      # status
 su -c "leafer-kp bootloop snapshot"             # save the running boot image now
 su -c "leafer-kp bootloop restore"              # flash the saved image back (asks; -y to skip, --force ignores the slot/firmware checks)
 su -c "leafer-kp bootloop export [file]"        # copy it out (default: /sdcard/Download) to keep it on a PC
-su -c "leafer-kp bootloop config soft_after 2"  # 1–9 (default 2)
+su -c "leafer-kp bootloop config soft_after 2"  # 2–9 (default 2)
 su -c "leafer-kp bootloop config restore_after 3"
 su -c "leafer-kp bootloop unquarantine"         # put quarantined KPMs / rehook setting back
 su -c "leafer-kp bootloop log"                  # what happened and when

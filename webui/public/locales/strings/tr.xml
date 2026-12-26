@@ -31,7 +31,6 @@
     <!-- Labels -->
     <string name="label_input_control_parameters">Kontrol parametrelerini gir:</string>
     <string name="label_parameters">Parametreler</string>
-    <string name="label_load_temporarily">Geçici olarak yükle</string>
     <string name="label_show_system_app">Sistem uygulamasını göster</string>
     <string name="label_system_default">Sistem Varsayılanı</string>
     <string name="label_trigger_event">Olay Tetikle</string>
@@ -60,7 +59,6 @@
     <string name="msg_no_module_loaded">Hiçbir modül yüklenmedi</string>
     <string name="msg_no_app_found">Uygulama bulunamadı</string>
     <string name="msg_no_module_found">Modül bulunamadı</string>
-    <string name="msg_module_loaded">%1$s yüklenecek.</string>
     <string name="msg_unload_module">%1$s modülü kaldırılsın mı?</string>
     <string name="msg_redirecting_to">%1$s adresine yönlendiriliyor</string>
     <string name="msg_failed_open_link">Bağlantı exec ile açılamadı</string>

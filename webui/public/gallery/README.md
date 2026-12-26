@@ -1,18 +1,21 @@
 # Gallery
 
-The About page shows two different random pictures from this folder (hero card + gallery card).
+The About page shows two different random pictures from `manifest.json` (top card + gallery card) every time it opens.
+Files that are in this folder but not listed (`night-*.webp`, the `.svg` drawings) are not shown.
 
-To change the artwork: drop `.webp` / `.jpg` / `.png` / `.svg` files here and list them in `manifest.json`:
+To change the artwork, put `.webp` / `.jpg` / `.png` / `.svg` files here and list them:
 
 ```json
-{ "images": ["my-picture.webp", "another.jpg"] }
+{ "images": ["my-picture.webp", { "file": "another.jpg", "position": "50% 40%", "bright": true }] }
 ```
 
-Tips
-- Landscape pictures (about 3:2 or wider) work best. The hero card shows the whole picture, the gallery card shows a wide crop anchored to the bottom (see `.about-gallery .about-bg` in `styles.css`).
-- The foreground text is always white, so dark / night scenes read best. A light scrim is applied automatically.
-- Keep each file small (WebP, ~150 KB) - they are bundled inside the module zip.
+- `position` (optional): where the subject is, as a CSS `background-position`, so that cropping keeps it.
+- `bright` (optional): darkens the shade over a light picture so that the white text stays readable.
 
-Licensing
-- `night-aurora.webp` and `night-lake.webp` are licensed under **CC BY-NC-SA 4.0** (see `LICENSE.md` here), not under the GPL / MIT licences of the code.
-- If you add or replace pictures, make sure you have the right to redistribute them and update `LICENSE.md` accordingly.
+Tips
+
+- Landscape pictures of about 1.4:1 work best: the gallery card has that shape and shows the whole picture.
+- Keep each file small (WebP, under ~150 KB): they are bundled inside the module zip.
+
+Licensing: see [`LICENSE.md`](./LICENSE.md). If you add or replace pictures, make sure you have the right to
+redistribute them and update that file.

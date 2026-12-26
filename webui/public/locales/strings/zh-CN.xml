@@ -31,7 +31,6 @@
     <!-- Labels -->
     <string name="label_input_control_parameters">输入控制参数：</string>
     <string name="label_parameters">参数</string>
-    <string name="label_load_temporarily">临时加载</string>
     <string name="label_show_system_app">显示系统应用</string>
     <string name="label_system_default">系统默认</string>
     <string name="label_trigger_event">触发事件</string>
@@ -61,7 +60,6 @@
     <string name="msg_no_module_loaded">未加载模块</string>
     <string name="msg_no_app_found">未发现应用</string>
     <string name="msg_no_module_found">未发现模块</string>
-    <string name="msg_module_loaded">%1$s 将被加载。</string>
     <string name="msg_unload_module">卸载 %1$s 模块？</string>
     <string name="msg_redirecting_to">正在跳转到 %1$s</string>
     <string name="msg_failed_open_link">exec 打开链接失败</string>

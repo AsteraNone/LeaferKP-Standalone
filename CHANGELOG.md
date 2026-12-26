@@ -1,6 +1,67 @@
 # Leafer KP Standalone — Changelog
 
-## Unreleased
+## v0.0.5-kp0.14.2
+
+APatch-style KPM handling, and bug fixes. **If the module's description ever went blank after a "bootloop suspected"
+notice, update to this version.**
+
+**About page**
+
+- The gallery now shows two story pictures from *Stella Sora* (© Yostar, via the Stella Sora Wiki), with the source and
+  two wiki links under the card. The card takes the shape of the pictures, so they are not cropped to a strip. The earlier
+  pictures are still bundled but not shown.
+- The two bundled pictures were damaged in the repository (a line-ending rule had rewritten bytes inside them), so they
+  never appeared. The files are restored, and `.gitattributes` now lets git detect binary files.
+
+**New: Embed / Install / Load, as in APatch** (buttons on the KPM page, and `leafer-kp kpm embed|install|load`):
+
+- **Embed** writes the KPM into the boot image. KPMs already inside are kept; one with the same name is replaced.
+- **Install** saves the KPM; it is loaded at every boot, starting with the next one.
+- **Load** runs it now only. **This changes behaviour:** `leafer-kp kpm load` used to save the KPM for boot as well; use
+  `kpm install` for that. KPMs you already saved keep loading at boot.
+- The list shows loaded and installed KPMs with *Embedded / Installed / Disabled* badges, and installed ones can be
+  switched off and on (`kpm disable|enable`, from the next boot). *Control*, *Unload* and *Remove* are labelled buttons.
+
+Bootloop protection and boot image handling:
+
+- A status message containing `/` could empty `module.prop`, which breaks the module in the root manager.
+- The reboot after an automatic restore used `setprop` inside `post-fs-data`, which can deadlock Magisk; it now reboots directly.
+- A threshold of `1` treated every normal boot as a bootloop. The range is now 2-9.
+- A failed write to the boot partition was reported as success. It is now an error, with a warning not to reboot.
+- Saving an image to `Download` could fail and still report success.
+- `unpatch` on an image **file** overwrote that file. The file is now left unchanged and the result is saved in `Download`.
+
+KPMs:
+
+- The terminal command and the WebUI saved the same KPM under different file names, so unloading in one did not stop the other
+  from loading it at boot.
+- Arguments given with `--args` are now saved with the installed KPM and used again at boot.
+- A saved KPM that is also embedded in the boot image is skipped at boot instead of being logged as failed.
+- Embedding a KPM whose name is longer than 31 bytes now passes a shorter name (`-N`). This needs Leafer KernelPatch 0.14.2:
+  `-N` did not work in earlier releases. 0.14.2 also fixes embedded KPM arguments whose length is a multiple of 16.
+
+WebUI:
+
+- KPM arguments containing quotes or brackets were changed before they reached `kptools`.
+- Clearing the parameters of an embedded KPM had no effect.
+- Embedded KPMs with unusual names were silently dropped when patching again.
+- A failed patch deleted the uploaded KPMs, and opening the KPM page deleted the patch page's working files.
+- Pressing *Start* before the boot image had been read dropped the KPMs embedded in it; the button now waits.
+- `patch --keep` with a name that is not in the image crashed `kptools`; it is now refused with a message.
+- The list of embedded KPMs from a previously read image was kept after unpatching.
+
+Exclude list:
+
+- A config imported from APatch showed root-allowed apps as excluded.
+- Removing one app no longer un-excludes another app that shares its user id.
+- `exclude add` no longer joins the new entry to the last line when the file has no final newline.
+
+Build and scripts:
+
+- `scripts/set-owner.sh` had lost its placeholder and rewrote itself; it now reads the current owner from `version.properties`.
+- A local build no longer reuses binaries downloaded for an older core release.
+
+## v0.0.4-kp0.14.1
 
 - **Rescue zips for custom recovery**: `LeaferKP-Rescue-Restore.zip` (flash back the known-good boot image, with checksum / slot / firmware checks) and
   `LeaferKP-Rescue-Unpatch.zip` (remove KernelPatch from the current boot image; needs nothing from `/data`). Built by `build.sh`, attached to

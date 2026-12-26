@@ -1444,12 +1444,11 @@ md-dialog .checkbox-item {
 }
 
 .about-gallery {
-    aspect-ratio: 2.4 / 1;
+    aspect-ratio: 127 / 90;
 }
 
-/* both pictures have the subject in the lower part: anchor the crop to the bottom */
 .about-gallery .about-bg {
-    background-position: center 90%;
+    background-position: center;
 }
 
 .about-gallery-logo {
@@ -1491,6 +1490,108 @@ md-dialog .checkbox-item {
 
 .fab-padding {
     padding-bottom: 72px;
+}
+
+/* ---------- KPM page: Embed / Install / Load ---------- */
+.kpm-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+/* never cut a label: a button that does not fit moves to the next line */
+.kpm-actions > * {
+    flex: 1 1 96px;
+    min-width: max-content;
+    --md-filled-button-with-leading-icon-leading-space: 10px;
+    --md-filled-button-with-leading-icon-trailing-space: 12px;
+    --md-filled-tonal-button-with-leading-icon-leading-space: 10px;
+    --md-filled-tonal-button-with-leading-icon-trailing-space: 12px;
+    --md-outlined-button-with-leading-icon-leading-space: 10px;
+    --md-outlined-button-with-leading-icon-trailing-space: 12px;
+}
+
+.kpm-hints {
+    margin: 10px 4px 0;
+    padding: 0;
+    list-style: none;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+.empty-list.kpm-empty {
+    height: auto;
+    padding: 48px 0;
+}
+
+.module-card .tag-wrapper {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+.tag.off {
+    background-color: transparent;
+    border: 1px solid currentColor;
+}
+
+.module-card-note {
+    line-height: 1.5;
+    margin-top: 6px;
+    font-size: 0.75em;
+    color: var(--md-sys-color-primary);
+}
+
+.module-card-actions {
+    align-items: center;
+}
+
+.module-card-actions md-switch {
+    margin-inline-end: auto;
+}
+
+/* light artwork: darker scrim so the white foreground stays readable */
+.about-hero.bright::before,
+.about-gallery.bright::before {
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0.56) 0%, rgba(0, 0, 0, 0.22) 45%, rgba(0, 0, 0, 0.30) 62%, rgba(0, 0, 0, 0.66) 100%);
+}
+
+/* source of the gallery art, under the card so that it does not cover the picture */
+.gallery-source {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 12px;
+    padding: 0 6px;
+    box-sizing: border-box;
+    font-size: 11.5px;
+    line-height: 1.45;
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+.gallery-credit {
+    flex: 1 1 200px;
+}
+
+.gallery-links {
+    display: flex;
+    gap: 4px;
+}
+
+.gallery-link {
+    position: relative;
+    min-height: 32px;
+    padding: 0 10px;
+    border: none;
+    border-radius: 16px;
+    background: none;
+    color: var(--md-sys-color-primary);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: underline;
+    cursor: pointer;
 }
 
 /* ---------- Wide screens (tablet / landscape) ---------- */

@@ -126,6 +126,11 @@ echo "Leafer KP Standalone ${FULL_VERSION} (versionCode ${VERSION_CODE}), repo $
 
 # ---- 4. Binaries ----
 # Fetch Leafer KernelPatch binaries (kpatch, kpimg, kptools)
+# Binaries downloaded by an earlier run for another release are stale: the zip would be labelled with the
+# new version but contain the old ones. (Binaries you put in module/bin yourself have no out/core.tag and are kept.)
+if [[ -n "$KP_TAG" && -f out/core.tag && "$(cat out/core.tag)" != "$KP_TAG" ]]; then
+    rm -f module/bin/kpatch module/bin/kptools module/bin/kpimg out/core.tag
+fi
 if [[ ! -f "module/bin/kpatch" || ! -f "module/bin/kpimg" || ! -f "module/bin/kptools" ]]; then
     download_assets "$CORE_JSON" "kpatch-android" "kpimg-linux" "kptools-android" || exit 1
     verify_core_checksums "$CORE_JSON" || exit 1
@@ -133,6 +138,7 @@ if [[ ! -f "module/bin/kpatch" || ! -f "module/bin/kpimg" || ! -f "module/bin/kp
     mv module/bin/kpatch-android module/bin/kpatch
     mv module/bin/kptools-android module/bin/kptools
     mv module/bin/kpimg-linux module/bin/kpimg
+    echo "$KP_TAG" > out/core.tag
 fi
 
 # Fetch magiskboot

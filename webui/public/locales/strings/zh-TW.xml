@@ -31,7 +31,6 @@
     <!-- Labels -->
     <string name="label_input_control_parameters">輸入控制參數：</string>
     <string name="label_parameters">參數</string>
-    <string name="label_load_temporarily">臨時載入</string>
     <string name="label_show_system_app">顯示系統應用程式</string>
     <string name="label_system_default">系統預設</string>
     <string name="label_trigger_event">觸發事件</string>
@@ -61,7 +60,6 @@
     <string name="msg_no_module_loaded">未載入模組</string>
     <string name="msg_no_app_found">未發現應用程式</string>
     <string name="msg_no_module_found">未發現模組</string>
-    <string name="msg_module_loaded">%1$s 將被載入</string>
     <string name="msg_unload_module">取消載入 %1$s 模組？</string>
     <string name="msg_redirecting_to">正在前往 %1$s</string>
     <string name="msg_failed_open_link">exec 開啟連結失敗</string>

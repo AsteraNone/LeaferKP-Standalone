@@ -1,6 +1,6 @@
 {
   "images": [
-    "night-aurora.webp",
-    "night-lake.webp"
+    { "file": "stella-sora-09-010.webp", "position": "50% 42%" },
+    { "file": "stella-sora-10001-009-01.webp", "position": "55% 45%", "bright": true }
   ]
 }

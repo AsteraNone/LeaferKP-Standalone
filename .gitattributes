@@ -1,5 +1,5 @@
 # Text files are normalised to LF (also on Windows) ...
-** text eol=lf
+* text=auto eol=lf
 
 # ... but binary files must NEVER be converted (a CRLF->LF rewrite corrupts them: this broke the gallery .webp pictures)
 /module/bin/** binary

@@ -46,6 +46,11 @@ bl_conf() { # <key> <default>
     case "$_v" in ""|*[!0-9]*) echo "$2" ;; *) echo "$_v" ;; esac
 }
 
+# Thresholds. Below 2 a single normal boot would already count as a bootloop.
+bl_min2() { if [ "$1" -lt 2 ]; then echo 2; else echo "$1"; fi; }
+bl_soft_after() { bl_min2 "$(bl_conf soft_after 2)"; }
+bl_restore_after() { bl_min2 "$(bl_conf restore_after 3)"; }
+
 bl_set_conf() { # <key> <number>
     mkdir -p "$BL_DIR"
     { grep -v "^$1=" "$BL_DIR/config" 2>/dev/null; echo "$1=$2"; } > "$BL_DIR/config.tmp" && mv -f "$BL_DIR/config.tmp" "$BL_DIR/config"
@@ -59,10 +64,16 @@ bl_size() { blockdev --getsize64 "$1" 2>/dev/null || wc -c < "$1" 2>/dev/null; }
 
 bl_count() { _c="$(cat "$BL_DIR/count" 2>/dev/null)"; case "$_c" in ""|*[!0-9]*) _c=0 ;; esac; echo "$_c"; }
 
+# Only called from post-fs-data, which BLOCKS init: "setprop" (and the system "reboot", which uses it) waits for
+# init while init waits for this script (Magisk documents this deadlock). So reboot through the kernel instead.
 bl_reboot() {
     sync
-    setprop sys.powerctl reboot 2>/dev/null || /system/bin/reboot 2>/dev/null || reboot
-    sleep 10
+    for _bb in /data/adb/ksu/bin/busybox /data/adb/magisk/busybox /data/adb/ap/bin/busybox; do
+        [ -x "$_bb" ] && "$_bb" reboot -f
+    done
+    echo b > /proc/sysrq-trigger 2>/dev/null
+    sleep 5
+    setprop sys.powerctl reboot & # last resort, in the background so that it cannot block us
 }
 
 # Sets BL_SLOT (empty on non-A/B) and BL_DEV (the boot partition of the running slot).
@@ -160,12 +171,14 @@ bl_restore() { # [force]
     _try=0
     while [ "$_try" -lt 2 ]; do
         flash_image "$BL_DIR/good.img" "$BL_DEV"; _rc=$?
-        if [ "$_rc" -ne 0 ]; then BL_ERR="flashing failed (code $_rc)"; return 1; fi
-        sync
-        [ "$(bl_sha "$BL_DEV")" = "$(bl_meta sha256)" ] && return 0
+        case "$_rc" in
+            0) sync; [ "$(bl_sha "$BL_DEV")" = "$(bl_meta sha256)" ] && return 0 ;;
+            3) ;; # write error: the partition may be half written, try once more
+            *) BL_ERR="flashing failed (code $_rc)"; return 1 ;;
+        esac
         _try=$((_try + 1))
     done
-    BL_ERR="verification after flashing failed - flash the stock boot image from fastboot"
+    BL_ERR="writing or verifying the boot partition failed - flash the stock boot image from fastboot before rebooting"
     return 1
 }
 
@@ -211,12 +224,14 @@ bl_early() {
     mkdir -p "$BL_DIR"
     _n=$(($(bl_count) + 1))
     echo "$_n" > "$BL_DIR/count"; sync
-    _soft="$(bl_conf soft_after 2)"; _rest="$(bl_conf restore_after 3)"
-    [ "$_n" -ge "$_soft" ] || return 0
+    _soft="$(bl_soft_after)"; _rest="$(bl_restore_after)"
+    [ "$_n" -ge "$_soft" ] || [ "$_n" -ge "$_rest" ] || return 0
 
     bl_log "boot attempt #$_n: the previous boot never reached a confirmed state (suspected bootloop)"
-    _q="$(bl_quarantine)"
-    [ "$_q" -gt 0 ] && bl_event "bootloop suspected: KPMs / rehook moved to quarantine"
+    if [ "$_n" -ge "$_soft" ]; then
+        _q="$(bl_quarantine)"
+        [ "$_q" -gt 0 ] && bl_event "bootloop suspected: KPMs / rehook moved to quarantine"
+    fi
 
     [ "$_n" -ge "$_rest" ] || return 0
     if [ -f "$BL_DIR/restored" ]; then

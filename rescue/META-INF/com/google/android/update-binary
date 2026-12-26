@@ -97,7 +97,7 @@ restore)
     [ "$_isz" -le "$_dsz" ] 2>/dev/null || fail "the saved image does not fit the boot partition"
 
     say "- Flashing the known-good boot image ..."
-    flash_image "$GOOD_DIR/good.img" "$BOOTIMAGE" || fail "flashing failed"
+    flash_image "$GOOD_DIR/good.img" "$BOOTIMAGE" || fail "flashing failed - flash this zip again, or your stock boot.img from fastboot, before rebooting"
     sync
     [ "$(sha256sum "$BOOTIMAGE" | cut -d' ' -f1)" = "$(meta sha256)" ] || fail "verification after flashing failed - flash your stock boot.img from fastboot"
     after_rescue "restored the known-good boot image from recovery"

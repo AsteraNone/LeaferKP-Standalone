@@ -25,7 +25,6 @@
     <!-- Labels -->
     <string name="label_input_control_parameters">Parametri di controllo input:</string>
     <string name="label_parameters">Parametri</string>
-    <string name="label_load_temporarily">Carica temporaneamente</string>
     <string name="label_show_system_app">Mostra app di sistema</string>
     <string name="label_system_default">Predefinito di sistema</string>
     <string name="label_trigger_event">Evento di attivazione</string>
@@ -54,7 +53,6 @@
     <string name="msg_no_module_loaded">Nessun modulo caricato</string>
     <string name="msg_no_app_found">Nessuna app trovata</string>
     <string name="msg_no_module_found">Nessun modulo trovato</string>
-    <string name="msg_module_loaded">%1$s verrà caricato.</string>
     <string name="msg_unload_module">Smontare il modulo %1$s ?</string>
     <string name="msg_redirecting_to">Reindirizzamento a %1$s</string>
     <string name="msg_failed_open_link">Impossibile aprire il collegamento con exec</string>

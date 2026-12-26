@@ -10,5 +10,7 @@ export const BRAND = {
     links: {
         kp: `https://github.com/${__LEAFER_KP_REPO__}`,
         sa: `https://github.com/${__LEAFER_SA_REPO__}`,
+        gallery1: 'https://stellasora.miraheze.org/wiki/Special:Redirect/page/24323',
+        gallery2: 'https://stellasora.miraheze.org/wiki/Special:Redirect/page/21727',
     },
 };

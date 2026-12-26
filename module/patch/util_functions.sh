@@ -266,26 +266,29 @@ flash_image() {
       blockdev --setrw "$2"
       local blk_ro=$(blockdev --getro "$2")
       [ "$blk_ro" -eq 1 ] && return 2
-      eval "$CMD1" | dd of="$2" bs="$blk_bs" iflag=fullblock conv=notrunc,fsync 2>/dev/null
+      eval "$CMD1" | dd of="$2" bs="$blk_bs" iflag=fullblock conv=notrunc,fsync 2>/dev/null || return 3
       sync
   } elif [ -c "$2" ]; then {
       flash_eraseall "$2" >&2
-      eval "$CMD1" | nandwrite -p "$2" - >&2
+      eval "$CMD1" | nandwrite -p "$2" - >&2 || return 3
   } else {
       echo "- Not block or char device, storing image"
-      eval "$CMD1" > "$2" 2>/dev/null
+      eval "$CMD1" > "$2" 2>/dev/null || return 3
   } fi
   return 0
 }
 
-save_image_to_storage() {
+save_image_to_storage() { # <image> [patched|unpatched]
   local IMAGE=$1
-  local DATE=$(date +%y%m%d%H%M)
-  local FILENAME="kpatch_next_patched_$DATE.img"
-  local OUT="/storage/emulated/0/Download/$FILENAME"
+  local KIND=${2:-patched}
+  local DATE=$(date +%y%m%d%H%M%S)
+  local OUT="${LEAFER_KP_SAVE_DIR:-/storage/emulated/0/Download}/leafer_kp_${KIND}_$DATE.img"
 
-  cp -f "$IMAGE" "$OUT"
-  echo "- Patched image saved to $OUT"
+  if ! cp -f "$IMAGE" "$OUT"; then
+    >&2 echo "! Could not save the image to $OUT"
+    return 1
+  fi
+  echo "- $KIND image saved to $OUT"
 }
 
 setup_mntpoint() {

@@ -25,16 +25,17 @@ Logo files live in [`assets/brand/`](./assets/brand/) (`svg/` uses `currentColor
 
 ## Gallery artwork
 
-The two pictures shown on the About page (`webui/public/gallery/night-aurora.webp`, `night-lake.webp`) are licensed under
-**[Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)](https://creativecommons.org/licenses/by-nc-sa/4.0/)**,
-© 2026 Leafer contributors.
+The pictures in `webui/public/gallery/` have their own terms, separate from the code (GPL-3.0 / MIT). The full notes are
+in [`webui/public/gallery/LICENSE.md`](./webui/public/gallery/LICENSE.md).
 
-- This licence applies **only to those picture files**. It does not change the licence of the code (GPL-3.0 / MIT); the
-  pictures are merely bundled with it.
-- You may share and adapt them with attribution, for non-commercial use, under the same licence.
-- If you redistribute the module commercially, or want a build under the GPL/MIT only, remove or replace the pictures
-  (edit `webui/public/gallery/manifest.json`).
-- The licence only covers what the licensor owns. If a picture contains third-party material (for example a stock
-  photograph or a character design), that part stays under its original terms.
+- **`stella-sora-*.webp`** (shown on the About page): artwork from the game *Stella Sora*, © Yostar and the respective
+  rights holders, via the Stella Sora Wiki. **This project does not own or license them**, and neither does "Leafer"
+  branding apply to them. Remove them if a rights holder asks, or if you are not sure you may redistribute them.
+- **`night-aurora.webp`, `night-lake.webp`** (bundled, not shown):
+  [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), © 2026 Leafer contributors. You may share and
+  adapt them with attribution, for non-commercial use, under the same licence. The licence only covers what the licensor
+  owns.
+
+To change which pictures are used, edit `webui/public/gallery/manifest.json`.
 
 > Maintainers: edit this file if you want different terms.

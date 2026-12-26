@@ -29,7 +29,6 @@
     <!-- Labels -->
     <string name="label_input_control_parameters">輸入控制參數：</string>
     <string name="label_parameters">參數</string>
-    <string name="label_load_temporarily">臨時加載</string>
     <string name="label_show_system_app">顯示系統應用</string>
     <string name="label_system_default">系統默認</string>
     <string name="label_trigger_event">觸發事件</string>
@@ -58,7 +57,6 @@
     <string name="msg_no_module_loaded">未加載模塊</string>
     <string name="msg_no_app_found">未發現應用</string>
     <string name="msg_no_module_found">未發現模塊</string>
-    <string name="msg_module_loaded">%1$s 將被加載</string>
     <string name="msg_unload_module">卸載 %1$s 模塊？</string>
     <string name="msg_redirecting_to">正在跳轉到 %1$s</string>
     <string name="msg_failed_open_link">exec 打開鏈接失敗</string>

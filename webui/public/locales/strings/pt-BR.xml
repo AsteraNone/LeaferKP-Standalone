@@ -25,7 +25,6 @@
     <!-- Labels -->
     <string name="label_input_control_parameters">Inserir parâmetros de controle:</string>
     <string name="label_parameters">Parâmetros</string>
-    <string name="label_load_temporarily">Carregar temporariamente</string>
     <string name="label_show_system_app">Mostrar apps do sistema</string>
     <string name="label_system_default">Padrão do sistema</string>
     <string name="label_trigger_event">Acionar evento</string>
@@ -54,7 +53,6 @@
     <string name="msg_no_module_loaded">Nenhum módulo carregado</string>
     <string name="msg_no_app_found">Nenhum app encontrado</string>
     <string name="msg_no_module_found">Nenhum módulo encontrado</string>
-    <string name="msg_module_loaded">%1$s será carregado.</string>
     <string name="msg_unload_module">Descarregar módulo %1$s?</string>
     <string name="msg_redirecting_to">Redirecionando para %1$s</string>
     <string name="msg_failed_open_link">Falha ao abrir link via exec</string>

@@ -30,7 +30,6 @@
     <!-- التسميات -->
     <string name="label_input_control_parameters">معلمات التحكم في الإدخال:</string>
     <string name="label_parameters">المعلمات</string>
-    <string name="label_load_temporarily">تحميل مؤقت</string>
     <string name="label_show_system_app">إظهار تطبيق النظام</string>
     <string name="label_system_default">افتراضي النظام</string>
     <string name="label_trigger_event">تشغيل الحدث</string>
@@ -59,7 +58,6 @@
     <string name="msg_no_module_loaded">لم يتم تحميل أي إضافة</string>
     <string name="msg_no_app_found">لم يتم العثور على أي تطبيق</string>
     <string name="msg_no_module_found">لم يتم العثور على أي إضافة</string>
-    <string name="msg_module_loaded">سيتم تحميل %1$s.</string>
     <string name="msg_unload_module">هل تريد إلغاء تحميل إضافة %1$s؟</string>
     <string name="msg_redirecting_to">إعادة التوجيه إلى %1$s</string>
     <string name="msg_failed_open_link">فشل فتح الرابط بواسطة exec</string>

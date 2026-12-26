@@ -7,25 +7,32 @@ async function loadGallery() {
     try {
         const res = await fetch('./gallery/manifest.json');
         const json = await res.json();
-        gallery = (json.images || []).filter(Boolean);
+        // an entry is a file name, or { file, position, bright }
+        gallery = (json.images || [])
+            .map(item => typeof item === 'string' ? { file: item } : item)
+            .filter(item => item && item.file);
     } catch (e) {
         gallery = [];
     }
 }
 
 function pickRandom(exclude) {
-    const pool = gallery.filter(name => name !== exclude);
+    const pool = gallery.filter(item => item !== exclude);
     const list = pool.length ? pool : gallery;
     return list[Math.floor(Math.random() * list.length)];
 }
 
-function applyBackground(el, name) {
-    if (!el || !name) return;
-    const url = `./gallery/${encodeURIComponent(name)}`;
+function applyBackground(el, item) {
+    if (!el || !item) return;
+    const url = `./gallery/${encodeURIComponent(item.file)}`;
     const img = new Image();
     img.onload = () => {
         // keep the CSS gradient underneath as a fallback layer
         el.style.backgroundImage = `url("${url}")`;
+        // where the subject is, so that the crop keeps it
+        el.style.backgroundPosition = item.position || '';
+        // light artwork needs a darker scrim under the white text
+        el.parentElement.classList.toggle('bright', !!item.bright);
         el.style.animation = 'none';
         void el.offsetWidth;
         el.style.animation = '';
@@ -51,7 +58,7 @@ export function initAbout() {
     set('about-sa-version', BRAND.saVersion);
     set('about-summary', `${BRAND.name} · v${BRAND.saVersion}`);
 
-    document.querySelectorAll('.link-card').forEach(card => {
+    document.querySelectorAll('[data-link]').forEach(card => {
         card.onclick = () => linkRedirect(BRAND.links[card.dataset.link]);
     });
 }

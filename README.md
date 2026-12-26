@@ -22,7 +22,7 @@ It is a rebranded and redesigned fork of [KPatch-Next-Module](https://github.com
 ## Features
 
 - Patch / unpatch the boot image (extract → patch with `kptools` → repack → optionally flash).
-- Load, control, unload and embed KPMs; KPMs are re-loaded at every boot.
+- **Embed / Install / Load** KPMs as in APatch: into the boot image, at every boot, or just for now. Installed KPMs can be switched off and on; loaded ones controlled and unloaded.
 - Per-app **Exclude** list, **Rehook syscall** switch.
 - **Bootloop protection**: keeps the last boot image that booted fine and restores it after repeated failed boots (userspace loops; see [`docs/BOOTLOOP-PROTECTION.md`](./docs/BOOTLOOP-PROTECTION.md) for what it cannot cover).
 - **Rescue zips for custom recovery** (`LeaferKP-Rescue-Restore.zip`, `LeaferKP-Rescue-Unpatch.zip`, attached to every release): fix a device whose kernel dies before Android starts. See [`docs/RESCUE-RECOVERY.md`](./docs/RESCUE-RECOVERY.md).
@@ -105,8 +105,10 @@ name, `module.prop`, `update.json` and the About page. See [`docs/AUTO-RELEASE.m
 
 ### Customising the About gallery
 
-Put your own pictures in `webui/public/gallery/` and list them in `webui/public/gallery/manifest.json`.
-Two random pictures are used each time the About page opens.
+Two random pictures from `webui/public/gallery/manifest.json` are used each time the About page opens (top card and
+gallery card). It currently lists two Stella Sora story pictures; the earlier `night-*` pictures are kept but not listed.
+See [`webui/public/gallery/README.md`](./webui/public/gallery/README.md). The source links under the card are in
+`webui/brand.js`.
 
 ## Credits
 
@@ -116,7 +118,9 @@ Two random pictures are used each time the About page opens.
 - [topjohnwu/Magisk](https://github.com/topjohnwu/Magisk) — `magiskboot`.
 - [Material Web](https://github.com/material-components/material-web) and [kernelsu-alt](https://www.npmjs.com/package/kernelsu-alt).
 - The WebUI follows the [Material Design 3](https://m3.material.io/) guidelines; the layout concept is adapted from the ASTERA redesign mock-up.
-- About-page pictures (`webui/public/gallery/`) are licensed under CC BY-NC-SA 4.0, not under the code licences; see [`BRANDING.md`](./BRANDING.md).
+- `stella-sora-*.webp` in the gallery: story artwork from *Stella Sora*, © Yostar and the respective rights holders, via the
+  [Stella Sora Wiki](https://stellasora.miraheze.org/) (CC BY-SA 4.0 unless otherwise noted). Not covered by this project's
+  licences; see [`webui/public/gallery/LICENSE.md`](./webui/public/gallery/LICENSE.md).
 
 See [`NOTICE`](./NOTICE).
 
@@ -126,7 +130,8 @@ See [`NOTICE`](./NOTICE).
 | --- | --- |
 | Module (scripts, build, docs) | [GPL-3.0](./LICENSE) |
 | WebUI (`webui/`) | [MIT](./webui/LICENSE) |
-| Gallery pictures (`webui/public/gallery/*.webp`) | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) |
+| Gallery pictures `night-*.webp` | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) |
+| Gallery pictures `stella-sora-*.webp` | third-party game artwork, **not** licensed by this project — see [notes](./webui/public/gallery/LICENSE.md) |
 | Leafer KernelPatch binaries (`kpimg`, `kptools`, `kpatch`) | GPL-2.0 — source in [LeaferKernelPatch](https://github.com/AsteraNone/LeaferKernelPatch) |
 | `magiskboot` | GPL-3.0 — [Magisk](https://github.com/topjohnwu/Magisk/blob/master/LICENSE) |
 | APatch boot scripts (`module/patch/`) | GPL-3.0 — [APatch](https://github.com/bmax121/APatch) |

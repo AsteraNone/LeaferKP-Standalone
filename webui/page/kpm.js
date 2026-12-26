@@ -1,7 +1,8 @@
 import { exec, spawn, toast } from 'kernelsu-alt';
-import { modDir, persistDir, initInfo, MAX_CHUNK_SIZE, escapeShell, escapeHtml, shq, fileKey, linkRedirect } from '../index.js';
+import { modDir, initInfo, MAX_CHUNK_SIZE, escapeHtml, shq, fileKey, linkRedirect } from '../index.js';
 import { getString } from '../language.js';
 import { setupPullToRefresh } from '../pull-to-refresh.js';
+import { navigateToEmbed } from '../route.js';
 
 let allKpms = [];
 let searchQuery = '';
@@ -24,46 +25,64 @@ async function getKpmInfo(path) {
     return moduleInfo;
 }
 
+const cli = () => `sh ${shq(`${modDir}/cli/leafer-kp`)}`;
+
+function parseKeyValues(lines) {
+    const info = {};
+    lines.forEach(line => {
+        const i = line.indexOf('=');
+        if (i > 0) info[line.slice(0, i)] = line.slice(i + 1);
+    });
+    return info;
+}
+
+// KPMs the kernel runs right now
+async function getLoadedKpms() {
+    const listResult = await exec(`kpatch kpm list && sh "${modDir}/status.sh"`, { env: { PATH: `${modDir}/bin:$PATH` } });
+    const names = listResult.stdout.trim().split('\n').filter(line => line.trim());
+
+    return Promise.all(names.map(async (moduleName) => {
+        const infoResult = await exec(`kpatch kpm info ${shq(moduleName)}`, { env: { PATH: `${modDir}/bin` } });
+        return { name: moduleName, ...parseKeyValues(infoResult.stdout.trim().split('\n')) };
+    }));
+}
+
+// KPMs saved in /data/adb/leafer-kp/kpm (loaded at boot unless switched off)
+async function getInstalledKpms() {
+    const result = await exec(`${cli()} kpm state`);
+    return result.stdout.split('[installed]')
+        .map(block => parseKeyValues(block.trim().split('\n')))
+        .filter(info => info.name);
+}
+
 async function getKpmList() {
-    if (import.meta.env.DEV) { // vite debug
+    if (import.meta.env.DEV) { // vite debug: one of each state
+        const base = { version: '1.0.0', author: 'Leafer', license: 'GPL v2', description: 'This is a test module', args: '' };
         return [
-            {
-                name: 'Test Module',
-                version: '1.0.0',
-                description: 'This is a test module',
-                author: 'KOWX712',
-                license: 'MIT',
-                args: 'test'
-            },
-            {
-                name: 'Test Module 2',
-                version: '1.0.0',
-                description: 'This is a test module',
-                author: 'KOWX712',
-                license: 'MIT',
-                args: 'test'
-            }
+            { ...base, name: 'demo-embedded', loaded: true, embedded: true, installed: false, disabled: false },
+            { ...base, name: 'demo-installed', loaded: true, embedded: false, installed: true, disabled: false, args: 'key=value' },
+            { ...base, name: 'demo-pending', loaded: false, embedded: false, installed: true, disabled: false },
+            { ...base, name: 'demo-switched-off', loaded: false, embedded: false, installed: true, disabled: true },
+            { ...base, name: 'demo-temporary', loaded: true, embedded: false, installed: false, disabled: false },
         ];
     }
 
-    const listResult = await exec(`kpatch kpm list && sh "${modDir}/status.sh"`, { env: { PATH: `${modDir}/bin:$PATH` } });
-    const modules = listResult.stdout.trim().split('\n').filter(line => line.trim());
-
-    const modulePromises = modules.map(async (moduleName) => {
-        const infoResult = await exec(`kpatch kpm info ${shq(moduleName)}`, { env: { PATH: `${modDir}/bin` } });
-        const infoLines = infoResult.stdout.trim().split('\n');
-
-        const moduleInfo = {};
-        infoLines.forEach(line => {
-            const [key, ...valueParts] = line.split('=');
-            moduleInfo[key] = valueParts.join('=');
+    const [loaded, installed] = await Promise.all([getLoadedKpms(), getInstalledKpms()]);
+    const modules = new Map();
+    installed.forEach(info => modules.set(info.name, {
+        ...info, loaded: false, embedded: false, installed: true, disabled: info.disabled === '1'
+    }));
+    loaded.forEach(info => {
+        const saved = modules.get(info.name);
+        modules.set(info.name, {
+            ...info,
+            loaded: true,
+            embedded: info.load_source === 'embedded',
+            installed: !!saved,
+            disabled: !!saved?.disabled
         });
-
-        return moduleInfo;
     });
-
-    const results = await Promise.all(modulePromises);
-    return results.sort((a, b) => (a.name || '').toLowerCase().localeCompare((b.name || '').toLowerCase()));
+    return [...modules.values()].sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
 }
 
 async function controlModule(moduleName, action) {
@@ -71,88 +90,123 @@ async function controlModule(moduleName, action) {
     toast(result.errno === 0 ? result.stdout : result.stderr);
 }
 
-function forgetModule(moduleName) {
-    exec(`rm -f ${shq(`${persistDir}/kpm/${fileKey(moduleName)}.kpm`)}`);
-}
-
-async function unloadModule(moduleName) {
-    forgetModule(moduleName);
-    const result = await exec(`kpatch kpm unload ${shq(moduleName)}`, { env: { PATH: `${modDir}/bin` } });
-    return result.errno === 0;
-}
-
-async function loadModule(modulePath) {
-    const result = await exec(`kpatch kpm load ${shq(modulePath)}`, { env: { PATH: `${modDir}/bin` } });
+async function loadModule(modulePath, args) {
+    const result = await exec(`kpatch kpm load ${shq(modulePath)}${args ? ` ${shq(args)}` : ''}`, { env: { PATH: `${modDir}/bin` } });
     return result.errno === 0;
 }
 
 async function refreshKpmList() {
     const emptyMsg = document.getElementById('kpm-empty-msg');
-    emptyMsg.textContent = getString('status_loading');
-    emptyMsg.classList.remove('hidden');
+    if (!allKpms.length) {
+        emptyMsg.textContent = getString('status_loading');
+        emptyMsg.classList.remove('hidden');
+    }
     allKpms = await getKpmList();
     renderKpmList();
 }
 
 const kpmItemMap = new Map();
 
-async function renderKpmList() {
+function openControlDialog(module) {
+    const dialog = document.getElementById('control-dialog');
+    const textField = dialog.querySelector('md-outlined-text-field');
+    dialog.querySelector('.cancel').onclick = () => dialog.close();
+    dialog.querySelector('.confirm').onclick = async () => {
+        await controlModule(module.name, textField.value);
+        refreshKpmList();
+        initInfo();
+        textField.value = '';
+        dialog.close();
+    };
+    dialog.show();
+}
+
+// loaded KPMs are unloaded (and their installed copy removed); others only lose the installed copy
+function openRemoveDialog(module) {
+    const unload = module.loaded && !module.embedded;
+    const message = !unload ? 'msg_kpm_uninstall' : module.installed ? 'msg_kpm_unload_installed' : 'msg_unload_module';
+    const dialog = document.getElementById('unload-dialog');
+    dialog.querySelector('[slot=content]').innerHTML = `<div>${getString(message, escapeHtml(module.name))}</div>`;
+    const confirm = dialog.querySelector('.confirm');
+    confirm.textContent = getString(unload ? 'button_unload' : 'button_remove');
+    dialog.querySelector('.cancel').onclick = () => dialog.close();
+    confirm.onclick = async () => {
+        dialog.close();
+        const action = unload ? 'unload' : 'uninstall';
+        const result = await exec(`${cli()} kpm ${action} ${shq(module.name)}`);
+        if (result.errno !== 0) toast(getString('msg_error', (result.stderr || result.stdout).trim()));
+        refreshKpmList();
+        initInfo();
+    };
+    dialog.show();
+}
+
+async function setModuleEnabled(module, enabled) {
+    const result = await exec(`${cli()} kpm ${enabled ? 'enable' : 'disable'} ${shq(module.name)}`);
+    toast(result.errno === 0
+        ? getString(enabled ? 'msg_kpm_enabled_ok' : 'msg_kpm_disabled_ok', module.name)
+        : getString('msg_error', (result.stderr || result.stdout).trim()));
+    refreshKpmList();
+}
+
+function createModuleCard(module) {
+    const tags = [
+        module.embedded ? `<div class="tag">${getString('info_embedded')}</div>` : '',
+        module.installed ? `<div class="tag system">${getString('info_installed')}</div>` : '',
+        module.disabled ? `<div class="tag off">${getString('info_disabled')}</div>` : ''
+    ].join('');
+
+    let note = '';
+    if (module.disabled) note = getString(module.loaded ? 'msg_kpm_off_running' : 'msg_kpm_off');
+    else if (!module.loaded) note = getString('msg_kpm_pending');
+    else if (module.embedded && !module.installed) note = getString('msg_kpm_embedded_only');
+
+    const hasSwitch = module.installed && !module.embedded;
+    const canRemove = module.installed || (module.loaded && !module.embedded);
+    const removeLabel = getString(module.loaded && !module.embedded ? 'button_unload' : 'button_remove');
+
+    const item = document.createElement('div');
+    item.className = 'card module-card';
+    item.innerHTML = `
+        <div class="module-card-header">
+            <div class="flex-header">
+                <div class="module-card-title">${escapeHtml(module.name)}</div>
+                <div class="tag-wrapper">${tags}</div>
+            </div>
+            <div class="module-card-subtitle">${escapeHtml(module.version)}, ${getString('info_author', escapeHtml(module.author || getString('msg_unknown')))}</div>
+            <div class="module-card-subtitle">${getString('info_args', escapeHtml(module.args ? module.args : '(null)'))}</div>
+            ${note ? `<div class="module-card-note">${escapeHtml(note)}</div>` : ''}
+        </div>
+        <div class="module-card-content">
+            <div class="module-card-text">${escapeHtml(module.description || getString('info_no_description'))}</div>
+        </div>
+        ${hasSwitch || canRemove || module.loaded ? `
+        <md-divider></md-divider>
+        <div class="module-card-actions">
+            ${hasSwitch ? `<md-switch aria-label="${escapeHtml(getString('label_kpm_enabled'))}" ${module.disabled ? '' : 'selected'}></md-switch>` : ''}
+            ${module.loaded ? `<md-outlined-button class="control">${getString('button_control')}</md-outlined-button>` : ''}
+            ${canRemove ? `<md-filled-tonal-button class="unload">${removeLabel}</md-filled-tonal-button>` : ''}
+        </div>` : ''}
+    `;
+
+    const enableSwitch = item.querySelector('md-switch');
+    if (enableSwitch) enableSwitch.addEventListener('change', () => setModuleEnabled(module, enableSwitch.selected));
+    const control = item.querySelector('.control');
+    if (control) control.onclick = () => openControlDialog(module);
+    const remove = item.querySelector('.unload');
+    if (remove) remove.onclick = () => openRemoveDialog(module);
+    return item;
+}
+
+function renderKpmList() {
     const container = document.getElementById('kpm-list');
-    container.innerHTML = '';
+    // keep the card of an upload that is still running
+    container.querySelectorAll('.module-card:not(.uploading)').forEach(card => card.remove());
+    kpmItemMap.clear();
 
     allKpms.forEach(module => {
-        let item = kpmItemMap.get(module.name);
-        if (!item) {
-            item = document.createElement('div');
-            item.className = 'card module-card';
-            item.innerHTML = `
-                <div class="module-card-header">
-                    <div class="module-card-title">${escapeHtml(module.name)}</div>
-                    <div class="module-card-subtitle">${escapeHtml(module.version)}, ${getString('info_author', escapeHtml(module.author))}</div>
-                    <div class="module-card-subtitle">${getString('info_args', escapeHtml(module.args ? module.args : '(null)'))}</div>
-                </div>
-                <div class="module-card-content">
-                    <div class="module-card-text">${escapeHtml(module.description)}</div>
-                </div>
-                <md-divider></md-divider>
-                <div class="module-card-actions">
-                    <md-filled-tonal-icon-button class="control">
-                        <md-icon><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960"><path d="m370-80-16-128q-13-5-24.5-12T307-235l-119 50L78-375l103-78q-1-7-1-13.5v-27q0-6.5 1-13.5L78-585l110-190 119 50q11-8 23-15t24-12l16-128h220l16 128q13 5 24.5 12t22.5 15l119-50 110 190-103 78q1 7 1 13.5v27q0 6.5-2 13.5l103 78-110 190-118-50q-11 8-23 15t-24 12L590-80H370Zm70-80h79l14-106q31-8 57.5-23.5T639-327l99 41 39-68-86-65q5-14 7-29.5t2-31.5q0-16-2-31.5t-7-29.5l86-65-39-68-99 42q-22-23-48.5-38.5T533-694l-13-106h-79l-14 106q-31 8-57.5 23.5T321-633l-99-41-39 68 86 64q-5 15-7 30t-2 32q0 16 2 31t7 30l-86 65 39 68 99-42q22 23 48.5 38.5T427-266l13 106Zm42-180q58 0 99-41t41-99q0-58-41-99t-99-41q-59 0-99.5 41T342-480q0 58 40.5 99t99.5 41Zm-2-140Z" /></svg></md-icon>
-                    </md-filled-tonal-icon-button>
-                    <md-filled-tonal-icon-button class="unload">
-                        <md-icon><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960"><path d="M280-120q-33 0-56.5-23.5T200-200v-520h-40v-80h200v-40h240v40h200v80h-40v520q0 33-23.5 56.5T680-120H280Zm400-600H280v520h400v-520ZM360-280h80v-360h-80v360Zm160 0h80v-360h-80v360ZM280-720v520-520Z"/></svg></md-icon>
-                    </md-filled-tonal-icon-button>
-                </div>
-            `;
-
-            item.querySelector('.control').onclick = () => {
-                const dialog = document.getElementById('control-dialog');
-                const textField = dialog.querySelector('md-outlined-text-field');
-                dialog.querySelector('.cancel').onclick = () => dialog.close();
-                dialog.querySelector('.confirm').onclick = async () => {
-                    await controlModule(module.name, textField.value);
-                    refreshKpmList();
-                    initInfo();
-                    textField.value = '';
-                    dialog.close();
-                };
-                dialog.show();
-            }
-            item.querySelector('.unload').onclick = async () => {
-                const dialog = document.getElementById('unload-dialog');
-                dialog.querySelector('[slot=content]').innerHTML = `<div>${getString('msg_unload_module', escapeHtml(module.name))}</div>`;
-                dialog.querySelector('.cancel').onclick = () => dialog.close();
-                dialog.querySelector('.confirm').onclick = async () => {
-                    await unloadModule(module.name);
-                    refreshKpmList();
-                    initInfo();
-                    dialog.close();
-                };
-                dialog.show();
-            }
-
-            kpmItemMap.set(module.name, item);
-        }
+        const item = createModuleCard(module);
+        kpmItemMap.set(module.name, item);
         container.appendChild(item);
     });
 
@@ -176,7 +230,7 @@ function applyFilters() {
 
     const emptyMsg = document.getElementById('kpm-empty-msg');
     if (visibleCount === 0) {
-        emptyMsg.textContent = getString('msg_no_module_found');
+        emptyMsg.textContent = getString(query ? 'msg_no_module_found' : 'msg_no_module_loaded');
         emptyMsg.classList.remove('hidden');
     } else {
         emptyMsg.classList.add('hidden');
@@ -284,7 +338,7 @@ async function handleFileUpload(accept, containerId, onSelected) {
 
         const abortController = new AbortController();
         const loadingCard = document.createElement('div');
-        loadingCard.className = 'card module-card';
+        loadingCard.className = 'card module-card uploading';
         loadingCard.innerHTML = `
             <div class="module-card-header flex-header">
                 <div class="header-info">
@@ -332,55 +386,62 @@ async function handleFileUpload(accept, containerId, onSelected) {
     input.click();
 }
 
-async function uploadAndLoadModule() {
-    const loadBtn = document.getElementById('load');
+// "Install" keeps a copy that is loaded at every boot, "Load" runs the file now only
+function pickAndAddModule(mode) {
+    const buttons = ['kpm-install', 'load'].map(id => document.getElementById(id));
     handleFileUpload('.kpm', 'kpm-list', async (file, onProgress, signal) => {
-        loadBtn.classList.add('hide');
-        const safeFile = fileKey(file.name);
-        const tmpPath = `${modDir}/tmp/${safeFile}`;
+        buttons.forEach(b => { b.disabled = true; });
+        const loadDir = `${modDir}/tmp-load`; // not tmp/: the patch page keeps its files there
+        const tmpPath = `${loadDir}/${fileKey(file.name)}`;
+        const cleanup = () => exec(`rm -rf ${loadDir}`);
         try {
-            await exec(`mkdir -p ${modDir}/tmp && rm -rf ${modDir}/tmp/*`);
+            await exec(`rm -rf ${loadDir} && mkdir -p ${loadDir}`);
             await uploadFile(file, tmpPath, onProgress, signal);
             const info = await getKpmInfo(tmpPath);
-            if (info && info.name) {
-                const dialog = document.getElementById('load-dialog');
-                dialog.querySelector('#load-module-msg').textContent = getString('msg_module_loaded', info.name);
-                const checkbox = dialog.querySelector('md-checkbox');
-                checkbox.checked = false;
-
-                dialog.querySelector('.cancel').onclick = () => {
-                    dialog.close();
-                    exec(`rm -rf ${modDir}/tmp`);
-                };
-
-                dialog.querySelector('.confirm').onclick = async () => {
-                    const success = await loadModule(`${modDir}/tmp/${safeFile}`);
-                    if (success) {
-                        toast(getString('msg_successfully_loaded', info.name));
-                        refreshKpmList();
-                        if (!checkbox.checked) { // Save module to load on boot automatically
-                            exec(`
-                                mkdir -p ${persistDir}/kpm
-                                cp -f ${shq(`${modDir}/tmp/${safeFile}`)} ${shq(`${persistDir}/kpm/${fileKey(info.name)}.kpm`)}
-                            `);
-                        }
-                    } else {
-                        toast(getString('msg_failed_load_module', info.name));
-                    }
-                    exec(`rm -rf ${modDir}/tmp`);
-                    dialog.close();
-                };
-
-                dialog.show();
-            } else {
+            if (!info || !info.name) {
                 toast(getString('msg_failed_get_module_info'));
-                exec(`rm -rf ${modDir}/tmp`);
+                cleanup();
+                return;
             }
+
+            const dialog = document.getElementById('load-dialog');
+            const argsField = dialog.querySelector('.kpm-dialog-args');
+            const confirm = dialog.querySelector('.confirm');
+            const title = getString(mode === 'install' ? 'button_kpm_install' : 'button_kpm_load');
+            dialog.querySelector('.kpm-dialog-title').textContent = title;
+            confirm.textContent = title;
+            argsField.value = '';
+            let message = getString(mode === 'install' ? 'msg_kpm_install_confirm' : 'msg_kpm_load_confirm', info.name);
+            if (mode === 'install' && allKpms.some(m => m.name === info.name && m.installed)) {
+                message += ' ' + getString('msg_kpm_replace_installed');
+            }
+            dialog.querySelector('.kpm-dialog-msg').textContent = message;
+
+            dialog.querySelector('.cancel').onclick = () => {
+                dialog.close();
+                cleanup();
+            };
+            confirm.onclick = async () => {
+                dialog.close();
+                const args = argsField.value;
+                if (mode === 'install') {
+                    const result = await exec(`${cli()} kpm install ${shq(tmpPath)}${args ? ` --args ${shq(args)}` : ''}`);
+                    if (result.errno === 0) toast(getString('msg_kpm_installed_ok', info.name));
+                    else toast(getString('msg_kpm_install_failed', info.name));
+                } else {
+                    const success = await loadModule(tmpPath, args);
+                    toast(getString(success ? 'msg_successfully_loaded' : 'msg_failed_load_module', info.name));
+                }
+                cleanup();
+                refreshKpmList();
+                initInfo();
+            };
+            dialog.show();
         } catch (e) {
-            exec(`rm -rf ${modDir}/tmp`);
+            cleanup();
             throw e;
         } finally {
-            loadBtn.classList.remove('hide');
+            buttons.forEach(b => { b.disabled = false; });
         }
     });
 }
@@ -415,10 +476,7 @@ export function initKPMPage() {
 
     menuBtn.onclick = () => menu.show();
 
-    document.getElementById('refresh-kpm-list-menu').onclick = () => {
-        kpmItemMap.clear();
-        refreshKpmList();
-    };
+    document.getElementById('refresh-kpm-list-menu').onclick = () => refreshKpmList();
 
     const controlDialog = document.getElementById('control-dialog');
     const controlTextField = controlDialog.querySelector('md-outlined-text-field');
@@ -426,12 +484,11 @@ export function initKPMPage() {
         controlDialog.querySelector('.confirm').disabled = !controlTextField.value;
     });
 
-    document.getElementById('load').onclick = () => uploadAndLoadModule();
+    document.getElementById('kpm-embed').onclick = () => navigateToEmbed();
+    document.getElementById('kpm-install').onclick = () => pickAndAddModule('install');
+    document.getElementById('load').onclick = () => pickAndAddModule('load');
 
-    setupPullToRefresh(document.querySelector('#kpm-page .page-content'), async () => {
-        kpmItemMap.clear();
-        await refreshKpmList();
-    });
+    setupPullToRefresh(document.querySelector('#kpm-page .page-content'), () => refreshKpmList());
 }
 
 export { loadModule, refreshKpmList, handleFileUpload, uploadFile }

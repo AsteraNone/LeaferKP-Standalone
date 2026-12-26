@@ -31,49 +31,50 @@ rc=$?
 fi
 
 if ! kptools -i kernel -l | grep -q "patched=false"; then
-	echo "- kernel has been patched "
-  if [ -f "new-boot.img" ]; then
-    echo "- found backup boot.img ,use it for recovery"
-  else
-    mv kernel kernel.ori
-    echo "- Unpatching kernel"
-    kptools -u --image kernel.ori --out kernel
-    rc=$?
+  echo "- kernel has been patched "
+  rm -f new-boot.img # a leftover from an earlier run (possibly a PATCHED image) must never be flashed
+  mv kernel kernel.ori
+  echo "- Unpatching kernel"
+  kptools -u --image kernel.ori --out kernel
+  rc=$?
   if [ $rc -ne 0 ]; then
-      >&2 echo "! Unpatch error: $rc"
-      exit 1
-    fi
-    echo "- Repacking boot image"
-    magiskboot repack "$BOOTIMAGE" >/dev/null 2>&1
-    rc=$?
-  if [ $rc -ne 0 ]; then
-      >&2 echo "! Repack error: $rc"
-      exit 1
-    fi
+    >&2 echo "! Unpatch error: $rc"
+    exit 1
   fi
-
+  echo "- Repacking boot image"
+  magiskboot repack "$BOOTIMAGE" >/dev/null 2>&1
+  rc=$?
+  if [ $rc -ne 0 ]; then
+    >&2 echo "! Repack error: $rc"
+    exit 1
+  fi
 else
   echo "- no need unpatch"
   exit 1
 fi
 
-if [ -f "new-boot.img" ]; then
+[ -f "new-boot.img" ] || { >&2 echo "! No image was produced"; exit 1; }
+
+# (LEAFER_RESCUE_BOOTDEV is the test hook of the rescue zip)
+if [ -b "$BOOTIMAGE" ] || [ -c "$BOOTIMAGE" ] || [ -n "$LEAFER_RESCUE_BOOTDEV" ]; then
   echo "- Flashing boot image"
   if [ -f "$MODPATH/bootloop.sh" ]; then
     . "$MODPATH/bootloop.sh"
     bl_prepatch "$BOOTIMAGE" || >&2 echo "! Warning: could not back up the current boot image ($BL_ERR)"
   fi
   flash_image new-boot.img "$BOOTIMAGE"
-
   rc=$?
   if [ $rc -ne 0 ]; then
     >&2 echo "! Flash error: $rc"
-    save_image_to_storage "new-boot.img"
+    [ $rc -eq 3 ] && >&2 echo "! The boot partition may be half written: DO NOT reboot. Flash again, or restore your stock boot image."
+    save_image_to_storage "new-boot.img" unpatched
     exit 1
   fi
+  echo "- Flash successful"
+else
+  # an image file (--image): leave it as it is and save the result next to the other images
+  save_image_to_storage "new-boot.img" unpatched || exit 1
 fi
-
-echo "- Flash successful"
 
 # Reset any error code
 true
