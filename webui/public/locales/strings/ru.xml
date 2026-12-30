@@ -3,7 +3,7 @@
     <!-- UI Labels -->
     <string name="title_patch">Патч</string>
     <string name="title_unpatch">UnPatch</string>
-    <string name="title_kpmodule">KPModule</string>
+    <string name="title_kpmodule">KPM</string>
     <string name="title_exclude">Исключения</string>
     <string name="title_settings">Настройки</string>
     <string name="title_home">Главная</string>
@@ -71,13 +71,13 @@
     <string name="msg_error_no_boot_image">Ошибка: boot-образ не найден.</string>
     <string name="msg_please_select_file">Пожалуйста, выберите файл %1$s</string>
     <string name="msg_please_wait">Пожалуйста, подождите...</string>
-    <string name="msg_uploading">Загрузка...</string>
+    <string name="msg_uploading">Загрузка... %1$s</string>
     <string name="msg_upload_cancelled">Загрузка отменена</string>
     <string name="msg_error">Ошибка: %1$s</string>
     <string name="msg_successfully_loaded">Успешно загружено: %1$s</string>
     <string name="msg_failed_load_module">Не удалось загрузить модуль %1$s</string>
     <string name="msg_failed_get_module_info">Не удалось получить информацию о модуле</string>
-    <string name="msg_error_loading_apps">Ошибка загрузки приложений: </string>
-    <string name="msg_error_rendering_apps">Ошибка отображения приложений: </string>
+    <string name="msg_error_loading_apps">Ошибка загрузки приложений: %1$s</string>
+    <string name="msg_error_rendering_apps">Ошибка отображения приложений: %1$s</string>
     <string name="msg_unknown">Неизвестно</string>
 </resources>

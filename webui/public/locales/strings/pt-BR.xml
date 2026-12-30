@@ -64,13 +64,13 @@
     <string name="msg_error_no_boot_image">Erro: Nenhuma imagem de boot encontrada.</string>
     <string name="msg_please_select_file">Selecione um arquivo %1$s</string>
     <string name="msg_please_wait">Aguarde...</string>
-    <string name="msg_uploading">Transferindo...</string>
+    <string name="msg_uploading">Transferindo... %1$s</string>
     <string name="msg_upload_cancelled">Transferência cancelada</string>
     <string name="msg_error">Erro: %1$s</string>
     <string name="msg_successfully_loaded">%1$s carregado com êxito</string>
     <string name="msg_failed_load_module">Falha ao carregar módulo %1$s</string>
     <string name="msg_failed_get_module_info">Falha ao obter informações do módulo</string>
-    <string name="msg_error_loading_apps">Erro ao carregar apps: </string>
-    <string name="msg_error_rendering_apps">Erro ao renderizar apps: </string>
+    <string name="msg_error_loading_apps">Erro ao carregar apps: %1$s</string>
+    <string name="msg_error_rendering_apps">Erro ao renderizar apps: %1$s</string>
     <string name="msg_unknown">Desconhecido</string>
 </resources>

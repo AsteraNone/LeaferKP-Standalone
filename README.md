@@ -27,8 +27,8 @@ It is a rebranded and redesigned fork of [KPatch-Next-Module](https://github.com
 - **Bootloop protection**: keeps the last boot image that booted fine and restores it after repeated failed boots (userspace loops; see [`docs/BOOTLOOP-PROTECTION.md`](./docs/BOOTLOOP-PROTECTION.md) for what it cannot cover).
 - **Rescue zips for custom recovery** (`LeaferKP-Rescue-Restore.zip`, `LeaferKP-Rescue-Unpatch.zip`, attached to every release): fix a device whose kernel dies before Android starts. See [`docs/RESCUE-RECOVERY.md`](./docs/RESCUE-RECOVERY.md).
 - **Works without a WebUI** (stock Magisk, no host app): the `leafer-kp` terminal command and the manager's *Action* button cover everything the WebUI does. See [`docs/NO-WEBUI.md`](./docs/NO-WEBUI.md).
-- New WebUI built on **Material Design 3**: tonal Leafer-green palette (light/dark), top app bar, navigation bar, About page, optional Material You colors, 15 languages.
-- Two interface styles, switchable in *Settings > Appearance > Interface style*: **Material Design 3** (default) and **Leafer Fluent** (the previous look: mica glow, hairline cards, floating dock).
+- WebUI with two interface styles, **Material Design 3** (default) and **Fluent 2**, floating navigation, About page, 15 languages (complete in English, Indonesian, German, Japanese and Italian; the others show the newest labels in English).
+- *Settings > Interface style*: light / dark / system theme, accent colour (including Material You), reduce blur and animation, floating or docked navigation, your own About background.
 
 ## Requirements
 
@@ -99,7 +99,8 @@ name, `module.prop`, `update.json` and the About page. See [`docs/AUTO-RELEASE.m
 | `docs/RECOVERY.md` | Backup, bootloop recovery, clean removal. |
 | `SECURITY.md` | Trust model (KPMs run in the kernel) and how to report vulnerabilities. |
 | `docs/NO-WEBUI.md` | Using the module without a WebUI (`leafer-kp` command, Action button). |
-| `webui/` | Vite + Material Web WebUI source (`index.html`, `styles-m3.css` / `styles-fluent.css`, `theme-*.css`, `design.js`, `page/`, `public/gallery/`). |
+| `webui/` | Vite + Material Web WebUI source: `index.html`, `ui.css` (layout) + `styles-*.css` / `theme-*.css` (the two styles), `appearance.js`, `popup.js`, `page/`, `public/gallery/`. |
+| `scripts/gen-accents.mjs` | Regenerates the accent palettes in `webui/accents.css`. |
 | `assets/brand/` | Logos (SVG + PNG). |
 | `docs/UPSTREAM.md` | How to sync from the upstream projects. |
 
@@ -109,6 +110,11 @@ Two random pictures from `webui/public/gallery/manifest.json` are used each time
 gallery card). It currently lists two Stella Sora story pictures; the earlier `night-*` pictures are kept but not listed.
 See [`webui/public/gallery/README.md`](./webui/public/gallery/README.md). The source links under the card are in
 `webui/brand.js`.
+
+## Translating
+
+The texts are Android string resources that can be translated with Weblate or by pull request: see
+[docs/TRANSLATING.md](docs/TRANSLATING.md).
 
 ## Credits
 
@@ -121,6 +127,9 @@ See [`webui/public/gallery/README.md`](./webui/public/gallery/README.md). The so
 - `stella-sora-*.webp` in the gallery: story artwork from *Stella Sora*, © Yostar and the respective rights holders, via the
   [Stella Sora Wiki](https://stellasora.miraheze.org/) (CC BY-SA 4.0 unless otherwise noted). Not covered by this project's
   licences; see [`webui/public/gallery/LICENSE.md`](./webui/public/gallery/LICENSE.md).
+
+- `module/banner.png`: cropped from *Stella Sora* story art (© Yostar), via the
+  [Stella Sora Wiki](https://stellasora.miraheze.org/wiki/Special:Redirect/page/24341). Not covered by this project's licences.
 
 See [`NOTICE`](./NOTICE).
 
@@ -135,4 +144,5 @@ See [`NOTICE`](./NOTICE).
 | Leafer KernelPatch binaries (`kpimg`, `kptools`, `kpatch`) | GPL-2.0 — source in [LeaferKernelPatch](https://github.com/AsteraNone/LeaferKernelPatch) |
 | `magiskboot` | GPL-3.0 — [Magisk](https://github.com/topjohnwu/Magisk/blob/master/LICENSE) |
 | APatch boot scripts (`module/patch/`) | GPL-3.0 — [APatch](https://github.com/bmax121/APatch) |
+| Module banner `module/banner.png` | third-party game artwork, **not** licensed by this project — see [`BRANDING.md`](./BRANDING.md) |
 | Leafer name & logos | not GPL/MIT — see [`BRANDING.md`](./BRANDING.md) |

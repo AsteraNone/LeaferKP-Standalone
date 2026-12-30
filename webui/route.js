@@ -1,24 +1,9 @@
 import * as patchModule from './page/patch.js';
 import { getString } from './language.js';
 import { refreshGallery } from './about.js';
+import { closeMenu } from './popup.js';
 
 const backBtn = document.getElementById('back-btn');
-
-function setupExitBtn() {
-    const ksuExit = typeof window.ksu?.exit === 'function';
-    const webuiExit = typeof window.webui?.exit === 'function';
-
-    if (ksuExit || webuiExit) {
-        backBtn.style.display = 'inline-flex';
-        backBtn.onclick = (e) => {
-            e.stopPropagation();
-            setTimeout(() => ksuExit ? window.ksu.exit() : window.webui.exit(), 0);
-        };
-    } else {
-        backBtn.style.display = 'none';
-        backBtn.onclick = null;
-    }
-}
 
 // ---- Top app bar: tint to surface-container while the page is scrolled (M3 "on scroll" behaviour) ----
 function setupScrollTint() {
@@ -56,37 +41,52 @@ function setupGlide() {
     new MutationObserver(refresh).observe(bar, { attributes: true, subtree: true, attributeFilter: ['hidden', 'selected', 'class'] });
     window.addEventListener('resize', refresh);
     window.addEventListener('lf-design', () => { setTimeout(refresh, 50); setTimeout(refresh, 400); });
+    window.addEventListener('lf-appearance', () => { setTimeout(refresh, 50); setTimeout(refresh, 400); });
     refresh();
     setTimeout(refresh, 400);
 }
 
+// Header text of the current page. Kept as a string key: the translations arrive after the first page is shown.
+let header = 'title_home';
+
+export function refreshHeader() {
+    const title = getString(header);
+    document.querySelector('.title').textContent = title;
+    document.getElementById('brand-sub').textContent = `KP-Standalone - ${title}`;
+}
+
 // Page switcher
-function switchPage(pageId, title, navId = null, onBack = navigateToHome) {
+function switchPage(pageId, titleKey, navId = null, onBack = navigateToHome) {
     document.getElementById('close-kpm-search-btn')?.click();
     document.getElementById('close-app-search-btn')?.click();
     document.querySelector('.top-bar').classList.remove('scrolled');
     document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === pageId));
 
-    // Brand block on Home, plain title everywhere else
-    const isHome = pageId === 'home-page';
+    closeMenu();
+
+    // Logo + page name on the four main pages, back button + title on the others
+    const isPrimary = navId !== null;
     const titleEl = document.querySelector('.title');
-    titleEl.textContent = title;
-    titleEl.classList.toggle('hidden', isHome);
-    document.getElementById('brand').classList.toggle('hidden', !isHome);
+    header = titleKey;
+    refreshHeader();
+    titleEl.classList.toggle('hidden', isPrimary);
+    document.getElementById('brand').classList.toggle('hidden', !isPrimary);
 
     // Icon
     document.getElementById('home-icon').style.display = (pageId === 'home-page' ? 'flex' : 'none');
     document.getElementById('kpm-icon').style.display = (pageId === 'kpm-page' ? 'flex' : 'none');
     document.getElementById('exclude-icon').style.display = (pageId === 'exclude-page' ? 'flex' : 'none');
 
+    document.getElementById('power-icon').style.display = (pageId === 'home-page' || pageId === 'appearance-page' ? 'flex' : 'none');
+
     // Bottom Bar
-    const isPrimary = navId !== null;
     document.querySelector('.bottom-bar').classList.toggle('hide', !isPrimary);
     document.querySelector('.content').classList.toggle('no-bottom-bar', !isPrimary);
 
     if (isPrimary) {
         updateBottomBar(navId);
-        setupExitBtn();
+        backBtn.style.display = 'none';
+        backBtn.onclick = null;
         setTimeout(() => {
             document.querySelectorAll('.animated').forEach(el => el.classList.add('animate-hidden'));
         }, 200);
@@ -111,42 +111,46 @@ function preparePatchUI(title, isUnpatch, onBack) {
 }
 
 function navigateToHome() {
-    switchPage('home-page', 'Leafer KP Standalone', 'home');
+    switchPage('home-page', 'title_home', 'home');
 }
 
 function navigateToKPM() {
-    switchPage('kpm-page', getString('title_kpmodule'), 'KPM');
+    switchPage('kpm-page', 'title_kpmodule', 'KPM');
 }
 
 function navigateToExclude() {
-    switchPage('exclude-page', getString('title_exclude'), 'exclude');
+    switchPage('exclude-page', 'title_exclude', 'exclude');
 }
 
 function navigateToSettings() {
-    switchPage('settings-page', getString('title_settings'), 'settings');
+    switchPage('settings-page', 'title_settings', 'settings');
+}
+
+function navigateToAppearance() {
+    switchPage('appearance-page', 'title_back', null, navigateToSettings);
 }
 
 function navigateToAbout() {
-    switchPage('about-page', getString('title_about'), null, navigateToSettings);
+    switchPage('about-page', 'title_about', null, navigateToSettings);
     refreshGallery();
 }
 
 function navigateToPatch() {
-    preparePatchUI(getString('title_patch'), false);
+    preparePatchUI('title_patch', false);
     patchModule.getKpimgInfo();
     patchModule.extractAndParseBootimg();
 }
 
 // "Embed" on the KPM page: the patch page with the file picker open. Must run directly in the click handler.
 export function navigateToEmbed() {
-    preparePatchUI(getString('title_patch'), false, navigateToKPM);
+    preparePatchUI('title_patch', false, navigateToKPM);
     patchModule.getKpimgInfo();
     patchModule.extractAndParseBootimg();
     patchModule.embedKPM();
 }
 
 function navigateToUnPatch() {
-    preparePatchUI(getString('title_unpatch'), true);
+    preparePatchUI('title_unpatch', true);
     patchModule.extractAndParseBootimg();
 }
 
@@ -161,6 +165,7 @@ export function setupRoute() {
     document.getElementById('uninstall').onclick = navigateToUnPatch;
     document.getElementById('not-installed').onclick = navigateToPatch;
     document.getElementById('about-btn').onclick = navigateToAbout;
+    document.getElementById('appearance-btn').onclick = navigateToAppearance;
 
     document.querySelectorAll('.bottom-bar-item').forEach(item => {
         item.addEventListener('click', () => {

@@ -1,7 +1,10 @@
-import { getDesign, setDesign } from './design.js'; // first: applies the saved interface style
+import './design.js'; // first: applies the saved interface style
+import { setupAppearancePage, reducedMotion } from './appearance.js'; // and theme, accent, ...
+import { openMenu } from './popup.js';
+import { ICONS } from './icons.js';
 import '@material/web/all.js';
 import { exec, toast } from 'kernelsu-alt';
-import { setupRoute } from './route.js';
+import { setupRoute, refreshHeader } from './route.js';
 import { getString, loadTranslations } from './language.js';
 import * as patchModule from './page/patch.js';
 import * as kpmModule from './page/kpm.js';
@@ -29,7 +32,6 @@ async function updateStatus() {
     }
     notInstalled.classList.toggle('hidden', version);
     working.classList.toggle('hidden', !version);
-    document.getElementById('brand-sub').textContent = getString(version ? 'brand_sub_working' : 'brand_sub_not_installed');
 }
 
 // Metadata of KPMs, app labels and process output are untrusted: never put them in innerHTML / a shell as-is.
@@ -49,13 +51,13 @@ export function fileKey(name) {
 }
 
 export async function initInfo() {
-    const result = await exec('uname -r && getprop ro.build.version.release && getprop ro.build.fingerprint && getenforce');
+    const result = await exec('uname -r && getprop ro.build.version.release && getprop ro.build.fingerprint && getenforce; getprop ro.build.version.sdk');
     if (import.meta.env.DEV) { // vite debug
-        result.stdout = '6.18.2-linux\n16\nLinuxPC\nEnforcing';
+        result.stdout = '6.18.2-linux\n16\nLinuxPC\nEnforcing\n36';
     }
     const info = result.stdout.trim().split('\n');
     document.getElementById('kernel-release').textContent = info[0];
-    document.getElementById('system').textContent = info[1];
+    document.getElementById('system').textContent = info[4] ? `${info[1]} (SDK ${info[4]})` : info[1];
     document.getElementById('fingerprint').textContent = info[2];
     document.getElementById('selinux').textContent = info[3];
 }
@@ -169,53 +171,10 @@ function setupCopyRows() {
     });
 }
 
-// ---- Appearance: Leafer palette (default) or Material You colors from the manager ----
-const COLORS_KEY = 'leafer-kp_system_colors';
-
-function applyColorMode(system) {
-    document.documentElement.dataset.colors = system ? 'system' : 'leafer';
-}
-
-function setupAppearance() {
-    let system = false;
-    try { system = localStorage.getItem(COLORS_KEY) === 'true'; } catch (e) { /* storage unavailable */ }
-    applyColorMode(system);
-    const toggle = document.getElementById('system-colors-switch');
-    toggle.selected = system;
-    toggle.addEventListener('change', () => {
-        applyColorMode(toggle.selected);
-        try { localStorage.setItem(COLORS_KEY, String(toggle.selected)); } catch (e) { /* ignore */ }
-    });
-}
-
-// ---- Interface style: Material Design 3 <-> Leafer Fluent (previous design) ----
-function setupDesign() {
-    const row = document.getElementById('design');
-    const dialog = document.getElementById('design-dialog');
-    const label = document.getElementById('current-design');
-    const radios = dialog.querySelectorAll('md-radio[name="design"]');
-
-    const refresh = () => {
-        const d = getDesign();
-        radios.forEach(r => { r.checked = r.value === d; });
-        label.textContent = getString(d === 'fluent' ? 'design_fluent' : 'design_m3');
-    };
-    refresh();
-    row.onclick = () => { refresh(); dialog.show(); };
-    dialog.querySelector('.cancel').onclick = () => dialog.close();
-    radios.forEach(r => r.addEventListener('change', () => {
-        if (!r.checked) return;
-        setDesign(r.value);
-        refresh();
-        setTimeout(() => dialog.close(), 150);
-    }));
-}
-
 // ---- Bootloop protection (the logic lives in cli/leafer-kp -> patch/bootloop.sh) ----
 const bootloopCli = (args) => exec(`sh ${shq(`${modDir}/cli/leafer-kp`)} bootloop ${args}`);
 
 async function refreshBootloop() {
-    const detail = document.getElementById('bootloop-detail');
     const sw = document.getElementById('bootloop-switch');
     const info = {};
     try {
@@ -224,12 +183,32 @@ async function refreshBootloop() {
     } catch (e) { /* module scripts not available: leave the defaults */ }
     const enabled = info.enabled !== '0';
     sw.selected = enabled;
-    let text;
-    if (!enabled) text = getString('bootloop_off');
-    else if (info.has_good === '1') text = getString('bootloop_saved', new Date(Number(info.good_time) * 1000).toLocaleString());
-    else text = getString('bootloop_none');
-    if (enabled && info.last_event) text += ' · ⚠ ' + info.last_event;
-    detail.textContent = text;
+    if (!enabled) bootloopStatus = getString('bootloop_off');
+    else if (info.has_good === '1') bootloopStatus = getString('bootloop_saved', new Date(Number(info.good_time) * 1000).toLocaleString());
+    else bootloopStatus = getString('bootloop_none');
+    // something happened (e.g. an image was restored): keep that visible on the row itself
+    const event = document.getElementById('bootloop-event');
+    event.textContent = enabled && info.last_event ? `⚠ ${info.last_event}` : '';
+    event.classList.toggle('hidden', !event.textContent);
+}
+
+// ---- the "?" badges ----
+let bootloopStatus = '';
+
+function setupHelp() {
+    const dialog = document.getElementById('help-dialog');
+    dialog.querySelector('.confirm').onclick = () => dialog.close();
+    document.querySelectorAll('.help-btn').forEach(button => {
+        button.addEventListener('click', (e) => {
+            e.preventDefault(); // do not toggle or trigger the row behind the badge
+            e.stopPropagation();
+            const topic = button.dataset.help;
+            dialog.querySelector('[slot="headline"]').textContent = button.parentElement.querySelector('span').textContent;
+            dialog.querySelector('.help-text').textContent = getString(`help_${topic}`);
+            dialog.querySelector('.help-status').textContent = topic === 'restore' || topic === 'backup' || topic === 'bootloop' ? bootloopStatus : '';
+            dialog.show();
+        });
+    });
 }
 
 function setupBootloop() {
@@ -261,9 +240,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     const splash = document.getElementById('splash');
     if (splash) setTimeout(() => splash.querySelector('.splash-icon').classList.add('show'), 20);
 
-    setupAppearance();
     initAbout();
     setupCopyRows();
+    // rows that behave as buttons also react to the keyboard
+    document.querySelectorAll('.row[role="button"]').forEach(row => row.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); row.click(); }
+    }));
     setupRoute();
 
     // language
@@ -283,22 +265,20 @@ document.addEventListener('DOMContentLoaded', async () => {
         patchModule.patch("unpatch");
     }
 
-    // reboot
-    const rebootMenu = document.getElementById('reboot-menu');
-    document.getElementById('reboot-btn').onclick = () => {
-        rebootMenu.open = !rebootMenu.open;
-    }
-    rebootMenu.querySelectorAll('md-menu-item').forEach(item => {
-        item.onclick = () => {
-            reboot(item.getAttribute('data-reason'));
-        }
-    });
+    // power menu
+    const powerButton = document.getElementById('reboot-btn');
+    powerButton.onclick = () => openMenu(powerButton, [
+        ['', 'power_system', 'system'], ['recovery', 'power_recovery', 'recovery'], ['bootloader', 'power_bootloader', 'bootloader'],
+        ['edl', 'power_edl', 'edl'], ['download', 'power_download', 'download'],
+    ].map(([reason, label, icon]) => ({ label: getString(label), icon: ICONS[icon], onClick: () => reboot(reason) })), getString('title_reboot_to'));
     document.getElementById('reboot-fab').onclick = () => reboot();
 
     getMaxChunkSize();
 
     await loadTranslations();
-    setupDesign();
+    refreshHeader();
+    setupAppearancePage();
+    setupHelp();
     setupBootloop();
     await Promise.all([updateStatus(), initInfo()]);
 
@@ -313,6 +293,13 @@ document.addEventListener('DOMContentLoaded', async () => {
 });
 
 // Overwrite default dialog animation
+function dialogTiming() {
+    if (reducedMotion()) return { duration: 0 };
+    return document.documentElement.dataset.design === 'fluent'
+        ? { duration: 460, easing: 'cubic-bezier(0.22, 1.25, 0.36, 1)' }
+        : { duration: 300, easing: 'ease' };
+}
+
 document.querySelectorAll('md-dialog').forEach(dialog => {
     const defaultOpenAnim = dialog.getOpenAnimation;
     const defaultCloseAnim = dialog.getCloseAnimation;
@@ -325,13 +312,13 @@ document.querySelectorAll('md-dialog').forEach(dialog => {
         customAnim.dialog = [
             [
                 [{ opacity: 0, transform: 'translateY(50px)' }, { opacity: 1, transform: 'translateY(0)' }],
-                { duration: 300, easing: 'ease' }
+                dialogTiming()
             ]
         ];
         customAnim.scrim = [
             [
                 [{ 'opacity': 0 }, { 'opacity': 0.32 }],
-                { duration: 300, easing: 'linear' },
+                { duration: reducedMotion() ? 0 : 300, easing: 'linear' },
             ],
         ];
         customAnim.container = [];
@@ -347,13 +334,13 @@ document.querySelectorAll('md-dialog').forEach(dialog => {
         customAnim.dialog = [
             [
                 [{ opacity: 1, transform: 'translateY(0)' }, { opacity: 0, transform: 'translateY(-50px)' }],
-                { duration: 300, easing: 'ease' }
+                { duration: reducedMotion() ? 0 : 300, easing: 'ease' }
             ]
         ];
         customAnim.scrim = [
             [
                 [{ 'opacity': 0.32 }, { 'opacity': 0 }],
-                { duration: 300, easing: 'linear' },
+                { duration: reducedMotion() ? 0 : 300, easing: 'linear' },
             ],
         ];
         customAnim.container = [];

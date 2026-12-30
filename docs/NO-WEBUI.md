@@ -53,7 +53,7 @@ Useful variants:
 
 ## KPMs: Embed, Install, Load
 
-The same three choices as the buttons on the WebUI's KPM page (and as in APatch):
+The same three choices as behind the + button on the WebUI's KPM page (and as in APatch):
 
 | Choice | Command | Takes effect | After a reboot |
 | --- | --- | --- | --- |

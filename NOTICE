@@ -19,6 +19,10 @@ Modifications by Leafer contributors (2026): rebranding (name, id, paths, string
 version handling in build.sh, CI. Original copyright notices and license texts are preserved.
 The ASTERA redesign mock-up was used as a visual concept for the WebUI.
 
+module/banner.png is cropped and resized from story artwork of the game Stella Sora, (C) Yostar and the respective
+rights holders, via https://stellasora.miraheze.org/wiki/Special:Redirect/page/24341. The Leafer contributors do not own
+it and license it to no one.
+
 "Leafer", the Leafer logos and the Leafer wordmark are NOT licensed under the GPL/MIT; see BRANDING.md.
 webui/public/gallery/night-aurora.webp and night-lake.webp are licensed under CC BY-NC-SA 4.0
 (https://creativecommons.org/licenses/by-nc-sa/4.0/), Copyright (C) 2026 Leafer contributors.

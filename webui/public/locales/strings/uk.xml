@@ -3,7 +3,7 @@
     <!-- UI Labels -->
     <string name="title_patch">Патч</string>
     <string name="title_unpatch">UnPatch</string>
-    <string name="title_kpmodule">KPModule</string>
+    <string name="title_kpmodule">KPM</string>
     <string name="title_exclude">Винятки</string>
     <string name="title_settings">Налаштування</string>
     <string name="title_home">Головна</string>
@@ -71,13 +71,13 @@
     <string name="msg_error_no_boot_image">Помилка: Не знайдено завантажувального образу.</string>
     <string name="msg_please_select_file">Будь ласка, виберіть файл %1$s</string>
     <string name="msg_please_wait">Будь ласка, зачекайте...</string>
-    <string name="msg_uploading">Завантаження...</string>
+    <string name="msg_uploading">Завантаження... %1$s</string>
     <string name="msg_upload_cancelled">Завантаження скасовано</string>
     <string name="msg_error">Помилка: %1$s</string>
     <string name="msg_successfully_loaded">Успішно завантажено %1$s</string>
     <string name="msg_failed_load_module">Не вдалося завантажити модуль %1$s</string>
     <string name="msg_failed_get_module_info">Не вдалося отримати інформацію про модуль</string>
-    <string name="msg_error_loading_apps">Помилка завантаження програм: </string>
-    <string name="msg_error_rendering_apps">Помилка рендерингу програм: </string>
+    <string name="msg_error_loading_apps">Помилка завантаження програм: %1$s</string>
+    <string name="msg_error_rendering_apps">Помилка рендерингу програм: %1$s</string>
     <string name="msg_unknown">Невідомо</string>
 </resources>

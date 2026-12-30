@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import { createHtmlPlugin } from 'vite-plugin-html';
 import { readFileSync } from 'node:fs';
+import languageListPlugin from './language-list.js';
 
 // version.properties (repo root) is the single source of truth for versions and repo names
 function readProps() {
@@ -35,6 +36,7 @@ export default defineConfig({
         __LEAFER_SA_REPO__: JSON.stringify(saRepo),
     },
     plugins: [
+        languageListPlugin(),
         createHtmlPlugin({
             minify: true
         })

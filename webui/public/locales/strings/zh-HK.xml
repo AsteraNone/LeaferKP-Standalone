@@ -68,13 +68,13 @@
     <string name="msg_error_no_boot_image">錯誤：找不到 Boot 鏡像</string>
     <string name="msg_please_select_file">請選擇 %1$s 文件</string>
     <string name="msg_please_wait">請稍後...</string>
-    <string name="msg_uploading">正在上傳...</string>
+    <string name="msg_uploading">正在上傳... %1$s</string>
     <string name="msg_upload_cancelled">上傳已取消</string>
     <string name="msg_error">錯誤：%1$s</string>
     <string name="msg_successfully_loaded">成功加載 %1$s</string>
     <string name="msg_failed_load_module">加載模塊 %1$s 失敗</string>
     <string name="msg_failed_get_module_info">獲取模塊信息</string>
-    <string name="msg_error_loading_apps">加載應用時失敗：</string>
-    <string name="msg_error_rendering_apps">渲染應用時出錯：</string>
+    <string name="msg_error_loading_apps">加載應用時失敗：%1$s</string>
+    <string name="msg_error_rendering_apps">渲染應用時出錯：%1$s</string>
     <string name="msg_unknown">未知</string>
 </resources>

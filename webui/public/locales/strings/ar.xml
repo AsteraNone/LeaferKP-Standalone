@@ -3,7 +3,7 @@
     <!-- UI Labels -->
     <string name="title_patch">باتش</string>
     <string name="title_unpatch">إلغاء الباتش</string>
-    <string name="title_kpmodule">KPModule</string>
+    <string name="title_kpmodule">KPM</string>
     <string name="title_exclude">استثناء</string>
     <string name="title_settings">الإعدادات</string>
     <string name="title_home">الرئيسية</string>
@@ -69,13 +69,13 @@
     <string name="msg_error_no_boot_image">خطأ: لم يتم العثور على Boot image.</string>
     <string name="msg_please_select_file">يرجى تحديد ملف %1$s</string>
     <string name="msg_please_wait">يرجى الانتظار...</string>
-    <string name="msg_uploading">جاري التحميل... </string>
+    <string name="msg_uploading">جاري التحميل... %1$s</string>
     <string name="msg_upload_cancelled">تم إلغاء التحميل</string>
     <string name="msg_error">خطأ: %1$s</string>
     <string name="msg_successfully_loaded">تم تحميل %1$s بنجاح</string>
     <string name="msg_failed_load_module">فشل تحميل الإضافة %1$s</string>
     <string name="msg_failed_get_module_info">فشل الحصول على معلومات الإضافة</string>
-    <string name="msg_error_loading_apps">خطأ في تحميل التطبيقات: </string>
-    <string name="msg_error_rendering_apps">حدث خطأ في عرض التطبيقات: </string>
+    <string name="msg_error_loading_apps">خطأ في تحميل التطبيقات: %1$s</string>
+    <string name="msg_error_rendering_apps">حدث خطأ في عرض التطبيقات: %1$s</string>
     <string name="msg_unknown">غير معروف</string>
 </resources>

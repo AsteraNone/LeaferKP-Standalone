@@ -1,5 +1,24 @@
 # Leafer KP Standalone — Changelog
 
+## v0.0.7
+
+New interface, new logo and a new module banner.
+
+- **Header and Home:** the new Leafer logo with the page name under it, status cards with hexagon badges, grouped rows,
+  a floating capsule navigation bar, and the Android version with its SDK level.
+- **Power menu:** "Reboot to…" System, Recovery, Bootloader, EDL, Download.
+- **KPM page:** the three buttons are now behind a floating **+** button (Embed, Install, Load).
+- **Settings:** *Anti Bootloop* and the two boot image rows each have a **?** that explains what they do.
+- **Settings > Interface style** is now its own page: Material Design 3 or **Fluent 2** (spring animations); dark, light
+  or system theme; accent colour (system/Monet, Jade, Royal Blue, Crimson, Carrot, Grape); reduce blur; floating or docked
+  navigation; reduce animation; your own picture as the About page background.
+- "Use system colors" is now the *System / Monet* accent; a saved setting is carried over.
+- No more exit arrow next to the logo on the main pages: use the Back gesture.
+- German, Japanese and Italian are now complete, including the new labels.
+- Ready for Weblate (see `docs/TRANSLATING.md`): the string files are read as Android resources, translators get notes,
+  and a new language file shows up in the menu by itself.
+- Fixed: the upload progress and the reason an app list failed to load were never shown.
+
 ## v0.0.5-kp0.14.2
 
 APatch-style KPM handling, and bug fixes. **If the module's description ever went blank after a "bootloop suspected"

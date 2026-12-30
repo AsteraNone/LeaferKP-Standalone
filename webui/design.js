@@ -1,9 +1,11 @@
 // Interface style switcher.
 //   m3     - Material Design 3 (default)
-//   fluent - "Leafer Fluent", the previous look (mica glow, hairline cards, floating dock)
-// Each design is a complete, separate stylesheet. Only one is active at a time, injected as <style id="design-style">.
+//   fluent - Fluent 2 (mica glow, hairline cards, spring animations)
+// Each design is a complete stylesheet; ui.css (the shared layout) follows it in <style id="design-style">.
 import m3Css from './styles-m3.css?inline';
 import fluentCss from './styles-fluent.css?inline';
+import uiCss from './ui.css?inline';
+import accentsCss from './accents.css?inline';
 
 const KEY = 'leafer-kp_design';
 export const DESIGNS = ['m3', 'fluent'];
@@ -25,7 +27,7 @@ export function applyDesign(design) {
         el.id = 'design-style';
         document.head.appendChild(el);
     }
-    el.textContent = SHEETS[d];
+    el.textContent = SHEETS[d] + accentsCss + uiCss;
     document.documentElement.dataset.design = d;
     window.dispatchEvent(new CustomEvent('lf-design', { detail: d }));
 }

@@ -1,0 +1,586 @@
+/* =====================================================================
+   Layout shared by both interface styles. Loaded right after styles-m3.css
+   or styles-fluent.css (see design.js); colours come from the active style.
+   ===================================================================== */
+
+html[data-design="m3"] {
+    --ui-card: var(--md-sys-color-surface-container);
+    --ui-text: var(--md-sys-color-on-surface);
+    --ui-muted: var(--md-sys-color-on-surface-variant);
+    --ui-label: var(--md-sys-color-primary);
+    --ui-chip: var(--md-sys-color-secondary-container);
+    --ui-on-chip: var(--md-sys-color-on-secondary-container);
+    --ui-stroke: transparent;
+    --ui-danger: var(--md-sys-color-error);
+    --ui-menu-bg: var(--md-sys-color-surface-container-high);
+    --ui-menu-item: var(--md-sys-color-surface-container-lowest);
+    --ui-nav-ease: var(--md-easing-emphasized);
+}
+
+html[data-design="fluent"] {
+    --ui-card: var(--lf-surface);
+    --ui-text: var(--lf-text);
+    --ui-muted: var(--lf-text-muted);
+    --ui-label: var(--lf-text-label);
+    --ui-chip: var(--lf-accent-container);
+    --ui-on-chip: var(--lf-accent);
+    --ui-stroke: var(--lf-stroke);
+    --ui-danger: var(--lf-danger-text);
+    --ui-menu-bg: color-mix(in srgb, var(--lf-surface-low) 74%, transparent);
+    --ui-menu-item: color-mix(in srgb, var(--lf-surface) 86%, transparent);
+    --ui-spring: cubic-bezier(0.22, 1.2, 0.36, 1);
+}
+
+/* a damped spring, as in iOS / macOS */
+@supports (animation-timing-function: linear(0, 1)) {
+    html[data-design="fluent"] {
+        --ui-spring: linear(0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%, 1.017 19.4%, 1.067 22.4%, 1.089 25.6%, 1.085 29.5%, 1.031 40%, 1.003 46.3%, 0.991 53%, 0.999 70%, 1);
+    }
+}
+
+/* ---------- Header ---------- */
+.top-bar-content {
+    padding-inline: 12px;
+    gap: 8px;
+}
+
+.top-bar-content .brand {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 2px;
+    padding-inline-start: 8px;
+}
+
+.brand .lf-wordmark {
+    height: 22px;
+    color: var(--ui-text);
+}
+
+.brand-sub {
+    font-size: 11px;
+    line-height: 14px;
+    font-weight: 700;
+    letter-spacing: 0.1px;
+    color: var(--ui-text);
+}
+
+.top-bar .title {
+    font-weight: 700;
+}
+
+.top-bar-trailing-icon {
+    gap: 8px;
+}
+
+.top-bar md-icon-button {
+    --md-icon-button-state-layer-shape: 14px;
+    --md-icon-button-state-layer-width: 40px;
+    --md-icon-button-state-layer-height: 40px;
+    width: 40px;
+    height: 40px;
+    border-radius: 14px;
+    background-color: var(--ui-card);
+    border: 1px solid var(--ui-stroke);
+    box-sizing: border-box;
+}
+
+/* ---------- Status card ---------- */
+.hero-badge,
+.hero-card.warning-card .hero-badge {
+    width: 48px;
+    height: 48px;
+    border-radius: 16px;
+    border: none;
+    background: color-mix(in srgb, currentColor 12%, transparent);
+    color: var(--ui-label);
+}
+
+.hero-card.warning-card .hero-badge {
+    color: inherit;
+}
+
+.hero-badge svg {
+    width: 32px;
+    height: 32px;
+    fill: currentColor;
+}
+
+/* a long "Uninstall" (German, Japanese...) moves below the status instead of squeezing it */
+#working {
+    flex-wrap: wrap;
+}
+
+#working .home-card-text {
+    flex: 1 0 auto;
+}
+
+.hero-card md-outlined-button {
+    flex-shrink: 0;
+    margin-inline-start: auto;
+    --md-outlined-button-label-text-color: var(--ui-danger);
+    --md-outlined-button-hover-label-text-color: var(--ui-danger);
+    --md-outlined-button-focus-label-text-color: var(--ui-danger);
+    --md-outlined-button-pressed-label-text-color: var(--ui-danger);
+    --md-outlined-button-outline-color: color-mix(in srgb, var(--ui-danger) 45%, transparent);
+    --md-outlined-button-hover-state-layer-color: var(--ui-danger);
+    --md-outlined-button-pressed-state-layer-color: var(--ui-danger);
+}
+
+/* ---------- Grouped rows: one block of separate segments ---------- */
+.group-title {
+    padding: 0 8px;
+    font-size: 11.5px;
+    line-height: 18px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--ui-label);
+}
+
+.rows {
+    gap: 3px;
+    background: none;
+    border-radius: 0;
+    overflow: visible;
+}
+
+.rows > .row {
+    background-color: var(--ui-card);
+    border: 1px solid var(--ui-stroke);
+    border-radius: 6px;
+    min-height: 68px;
+    padding: 10px 14px;
+    gap: 14px;
+}
+
+.rows > .row + .row::before {
+    display: none;
+}
+
+.rows > .row:first-child {
+    border-top-left-radius: 22px;
+    border-top-right-radius: 22px;
+}
+
+.rows > .row:last-child {
+    border-bottom-left-radius: 22px;
+    border-bottom-right-radius: 22px;
+}
+
+.row-title {
+    font-weight: 700;
+}
+
+.row-detail.warn {
+    color: var(--ui-danger);
+}
+
+.row-icon,
+.row-icon.logo {
+    width: 40px;
+    height: 40px;
+    border-radius: 14px;
+    border: none;
+    background: var(--ui-chip);
+    color: var(--ui-on-chip);
+}
+
+.row-icon svg {
+    width: 22px;
+    height: 22px;
+}
+
+.row-icon svg.hex {
+    width: 26px;
+    height: 26px;
+}
+
+.row-icon .lf-mark {
+    height: 22px;
+}
+
+.row-trailing svg.s {
+    width: 20px;
+    height: 20px;
+}
+
+/* "?" badge next to a title, with a finger-sized hit area */
+.row-title:has(.help-btn) {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.help-btn {
+    position: relative;
+    z-index: 1;
+    display: inline-grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    margin: -8px 0 -8px -8px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: none;
+    color: var(--ui-muted);
+    vertical-align: middle;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.help-btn svg.hex {
+    width: 16px;
+    height: 16px;
+    fill: currentColor;
+}
+
+.help-text,
+.help-status {
+    white-space: pre-line;
+}
+
+.help-status {
+    font-weight: 600;
+}
+
+.help-status:empty {
+    display: none;
+}
+
+/* ---------- KPM page ---------- */
+.kpm-hints {
+    margin-top: 0;
+}
+
+#kpm-page .page-content {
+    padding-bottom: calc(180px + var(--bottom-inset));
+}
+
+#kpm-add {
+    --md-fab-container-shape: 999px;
+    border-radius: 999px;
+}
+
+/* ---------- About: the new word mark ---------- */
+.about-logo .lf-wordmark {
+    width: 100%;
+    max-width: 180px;
+}
+
+.about-gallery-logo.lf-wordmark {
+    height: 26px;
+}
+
+/* ---------- Floating menu ---------- */
+.popup-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+}
+
+.popup-menu {
+    position: absolute;
+    min-width: 208px;
+    max-width: calc(100vw - 24px);
+    max-height: calc(100vh - 24px);
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 8px;
+    box-sizing: border-box;
+    border-radius: 26px;
+    background: var(--ui-menu-bg);
+    border: 1px solid var(--ui-stroke);
+    box-shadow: 0 14px 36px -8px rgba(0, 0, 0, 0.4);
+    color: var(--ui-text);
+    animation: lfPop 220ms var(--md-easing-emphasized-decelerate, ease-out) both;
+}
+
+html[data-design="fluent"] .popup-menu {
+    -webkit-backdrop-filter: blur(28px) saturate(170%);
+    backdrop-filter: blur(28px) saturate(170%);
+    animation: lfPopSpring 560ms var(--ui-spring) both;
+}
+
+@keyframes lfPop {
+    from { opacity: 0; transform: scale(0.85); }
+    to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes lfPopSpring {
+    0% { opacity: 0; transform: scale(0.4); }
+    18% { opacity: 1; }
+    100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes lfPopOut {
+    to { opacity: 0; transform: scale(0.9); }
+}
+
+.popup-layer.closing {
+    pointer-events: none;
+}
+
+.popup-layer.closing .popup-menu {
+    animation: lfPopOut 160ms ease-in forwards;
+}
+
+.popup-title {
+    padding: 4px 10px 6px;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.popup-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+    min-height: 48px;
+    padding: 6px 14px 6px 8px;
+    border: none;
+    border-radius: 6px;
+    background: var(--ui-menu-item);
+    color: inherit;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    text-align: start;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.popup-item:first-of-type {
+    border-top-left-radius: 18px;
+    border-top-right-radius: 18px;
+}
+
+.popup-item:last-of-type {
+    border-bottom-left-radius: 18px;
+    border-bottom-right-radius: 18px;
+}
+
+.popup-item:active {
+    filter: brightness(0.93);
+}
+
+.popup-item[aria-checked="true"] {
+    background: var(--ui-chip);
+    color: var(--ui-on-chip);
+}
+
+.popup-item[aria-checked="true"]::after {
+    content: '✓';
+    margin-inline-start: auto;
+    padding-inline-start: 8px;
+    font-weight: 800;
+}
+
+.popup-icon {
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    border-radius: 12px;
+    background: var(--ui-chip);
+    color: var(--ui-on-chip);
+}
+
+.popup-icon svg {
+    width: 20px;
+    height: 20px;
+    fill: currentColor;
+}
+
+.popup-icon svg.s {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.popup-icon i {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+}
+
+/* ---------- Floating navigation: a capsule with a capsule behind the selected tab ---------- */
+html[data-nav="floating"] .bottom-bar {
+    left: 50%;
+    right: auto;
+    bottom: calc(12px + var(--bottom-inset));
+    width: min(calc(100% - 24px), 460px);
+    height: 68px;
+    padding: 6px;
+    transform: translateX(-50%);
+    border-radius: 34px;
+    border: 1px solid var(--ui-stroke);
+    box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.35);
+    isolation: isolate;
+}
+
+html[data-nav="floating"] .bottom-bar.hide {
+    transform: translate(-50%, 160%);
+}
+
+html[data-nav="floating"] .nav-glide {
+    display: block;
+    position: absolute;
+    top: 6px;
+    bottom: 6px;
+    left: 0;
+    width: 0;
+    border-radius: 28px;
+    z-index: 0;
+    pointer-events: none;
+}
+
+html[data-design="m3"][data-nav="floating"] .nav-glide {
+    background-color: var(--md-sys-color-secondary-container);
+    transition: translate 350ms var(--ui-nav-ease), width 300ms var(--ui-nav-ease);
+}
+
+html[data-design="fluent"][data-nav="floating"] .nav-glide {
+    transition: translate 620ms var(--ui-spring), width 420ms var(--ui-spring);
+}
+
+html[data-nav="floating"] .bottom-bar-item {
+    justify-content: center;
+    gap: 2px;
+    padding: 0;
+    z-index: 1;
+    border-radius: 28px;
+}
+
+html[data-design="m3"][data-nav="floating"] .bottom-bar-item::before {
+    display: none;
+}
+
+html[data-design="m3"][data-nav="floating"] .bottom-bar-item md-icon {
+    margin: 0;
+}
+
+html[data-design="m3"][data-nav="floating"] .bottom-bar-item[selected] {
+    color: var(--md-sys-color-on-secondary-container);
+}
+
+/* ---------- Docked navigation in Fluent 2 (Material already docks) ---------- */
+html[data-design="fluent"][data-nav="docked"] .bottom-bar {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: calc(68px + var(--bottom-inset));
+    padding: 6px 6px calc(6px + var(--bottom-inset));
+    transform: none;
+    border-radius: 0;
+    border-width: 1px 0 0;
+}
+
+html[data-design="fluent"][data-nav="docked"] .bottom-bar.hide {
+    transform: translateY(100%);
+}
+
+html[data-design="fluent"][data-nav="docked"] .nav-glide {
+    bottom: calc(6px + var(--bottom-inset));
+}
+
+/* ---------- Fluent 2 motion ---------- */
+@keyframes lfPageIn {
+    from { opacity: 0; transform: translateX(28px); }
+    to { opacity: 1; transform: translateX(0); }
+}
+
+html[data-design="fluent"] .page.active .page-content > * {
+    animation: lfPageIn 640ms var(--ui-spring) backwards;
+}
+
+html[data-design="fluent"] .page.active .page-content > *:nth-child(2) { animation-delay: 35ms; }
+html[data-design="fluent"] .page.active .page-content > *:nth-child(3) { animation-delay: 70ms; }
+html[data-design="fluent"] .page.active .page-content > *:nth-child(4) { animation-delay: 105ms; }
+html[data-design="fluent"] .page.active .page-content > *:nth-child(5) { animation-delay: 140ms; }
+html[data-design="fluent"] .page.active .page-content > *:nth-child(n+6) { animation-delay: 175ms; }
+
+html[data-design="fluent"] .rows > .row,
+html[data-design="fluent"] .hero-card,
+html[data-design="fluent"] .popup-item,
+html[data-design="fluent"] .top-bar md-icon-button,
+html[data-design="fluent"] md-fab {
+    transition: transform 500ms var(--ui-spring), opacity 0.22s ease, filter 0.2s ease;
+}
+
+html[data-design="fluent"] .hero-card:active,
+html[data-design="fluent"] .popup-item:active {
+    transform: scale(0.97);
+}
+
+html[data-design="fluent"] md-fab:not(.hide):active {
+    transform: scale(0.9);
+}
+
+/* ---------- Reduce blur ---------- */
+html[data-blur="off"] *,
+html[data-blur="off"] *::before {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+
+html[data-blur="off"][data-design="fluent"] .top-bar {
+    background-color: var(--lf-bg);
+}
+
+html[data-blur="off"][data-design="fluent"] .bottom-bar::before {
+    background: var(--lf-surface);
+}
+
+html[data-blur="off"][data-design="fluent"] {
+    --ui-menu-bg: var(--lf-surface-low);
+    --ui-menu-item: var(--lf-surface);
+}
+
+html[data-blur="off"] .about-glass,
+html[data-blur="off"] .about-gallery .pill {
+    background: rgba(0, 0, 0, 0.66);
+}
+
+/* ---------- Reduce animation ---------- */
+html[data-motion="reduced"] *,
+html[data-motion="reduced"] *::before,
+html[data-motion="reduced"] *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+}
+
+html[data-motion="reduced"] .loader {
+    animation: none !important;
+}
+
+html[data-motion="reduced"] .rows > .row:active,
+html[data-motion="reduced"] .hero-card:active,
+html[data-motion="reduced"] .popup-item:active,
+html[data-motion="reduced"] md-fab:not(.hide):active {
+    transform: none;
+}
+
+/* ---------- Very narrow phones: keep long tab names (Einstellungen, Impostazioni) whole ---------- */
+@media (max-width: 340px) {
+    html[data-design] .bottom-bar .bottom-bar-item-text {
+        font-size: 10.5px;
+        letter-spacing: -0.1px;
+    }
+
+    html[data-nav="floating"] .bottom-bar {
+        width: calc(100% - 12px);
+        padding-inline: 4px;
+    }
+}

@@ -1,7 +1,7 @@
 @import "./theme-fluent.css";
 
 /* =====================================================================
-   Leafer KP Standalone WebUI - "Leafer Fluent" (previous design)
+   Leafer KP Standalone WebUI - Fluent 2
    Layout: transparent app bar -> fluent cards on a "mica" background -> floating dock.
    Visual concept adapted from the ASTERA redesign (tonal green, hairline strokes, spring motion).
    ===================================================================== */
@@ -30,7 +30,7 @@ body {
 }
 
 /* ---------- Logos (single-colour SVG masks, follow currentColor) ---------- */
-.lf-mark, .lf-wordmark, .lf-logo {
+.lf-mark, .lf-wordmark {
     display: inline-block;
     background-color: currentColor;
     -webkit-mask-repeat: no-repeat;
@@ -43,37 +43,25 @@ body {
 }
 
 .lf-mark {
-    aspect-ratio: 157.5 / 196.5;
+    aspect-ratio: 197.19 / 200;
     -webkit-mask-image: url('./brand/leafer-mark.svg');
     mask-image: url('./brand/leafer-mark.svg');
 }
 
 .lf-wordmark {
-    aspect-ratio: 693.75 / 196.5;
+    aspect-ratio: 1007.47 / 200;
     -webkit-mask-image: url('./brand/leafer-wordmark.svg');
     mask-image: url('./brand/leafer-wordmark.svg');
-}
-
-.lf-logo-sa {
-    aspect-ratio: 708 / 313;
-    -webkit-mask-image: url('./brand/leafer-kp-standalone.svg');
-    mask-image: url('./brand/leafer-kp-standalone.svg');
 }
 
 .lf-gear {
     display: inline-block;
     flex-shrink: 0;
     width: 16px;
-    aspect-ratio: 92.75 / 98.25;
+    aspect-ratio: 188.72 / 200;
     background-color: currentColor;
     -webkit-mask: url('./brand/leafer-gear.svg') center / contain no-repeat;
     mask: url('./brand/leafer-gear.svg') center / contain no-repeat;
-}
-
-.lf-logo-kp {
-    aspect-ratio: 698 / 313;
-    -webkit-mask-image: url('./brand/leafer-kernelpatch.svg');
-    mask-image: url('./brand/leafer-kernelpatch.svg');
 }
 
 /* ---------- Splash ---------- */
@@ -172,52 +160,6 @@ body {
     align-items: center;
     gap: 10px;
     min-width: 0;
-}
-
-.brand-logo {
-    width: 38px;
-    height: 38px;
-    border-radius: 50%;
-    flex-shrink: 0;
-    display: grid;
-    place-items: center;
-    background-color: var(--lf-logo-bg);
-    color: var(--lf-logo-mark);
-    border: 1px solid var(--lf-stroke);
-    transition: background-color 0.3s ease;
-}
-
-.brand-logo .lf-mark {
-    height: 22px;
-}
-
-.brand-text {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-    min-width: 0;
-}
-
-.brand-line {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-}
-
-.brand-line .lf-wordmark {
-    height: 14px;
-    color: var(--lf-text);
-}
-
-.brand-chip {
-    padding: 1px 6px;
-    border-radius: 6px;
-    font-size: 10px;
-    line-height: 15px;
-    font-weight: 700;
-    font-family: ui-monospace, monospace;
-    background: var(--lf-accent-container);
-    color: var(--lf-accent);
 }
 
 .brand-sub {
@@ -1462,25 +1404,6 @@ md-dialog .checkbox-item {
 
 .fab-padding {
     padding-bottom: 72px;
-}
-
-/* ---------- KPM page: Embed / Install / Load ---------- */
-.kpm-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-}
-
-/* never cut a label: a button that does not fit moves to the next line */
-.kpm-actions > * {
-    flex: 1 1 96px;
-    min-width: max-content;
-    --md-filled-button-with-leading-icon-leading-space: 10px;
-    --md-filled-button-with-leading-icon-trailing-space: 12px;
-    --md-filled-tonal-button-with-leading-icon-leading-space: 10px;
-    --md-filled-tonal-button-with-leading-icon-trailing-space: 12px;
-    --md-outlined-button-with-leading-icon-leading-space: 10px;
-    --md-outlined-button-with-leading-icon-trailing-space: 12px;
 }
 
 .kpm-hints {

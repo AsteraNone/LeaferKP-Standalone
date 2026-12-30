@@ -1,3 +1,5 @@
+import { unescapeAndroid } from './android-strings.js';
+
 const rtlLang = [
     'ar',  // Arabic
     'fa',  // Persian
@@ -52,7 +54,7 @@ function parseTranslationsXML(xmlText) {
     for (let i = 0; i < strings.length; i++) {
         const string = strings[i];
         const name = string.getAttribute('name');
-        const value = string.textContent.replace(/\\n/g, '\n');
+        const value = unescapeAndroid(string.textContent);
         translations[name] = value;
     }
 
@@ -165,7 +167,7 @@ function setLanguage(language) {
 
 /**
  * Generate the language menu dynamically
- * Refer available-lang.json in ./locales for list of languages
+ * The list is ./locales/languages.json, generated at build time (see language-list.js)
  * @returns {Promise<void>}
  */
 async function generateLanguageMenu() {
@@ -177,8 +179,9 @@ async function generateLanguageMenu() {
         label.className = 'language-option';
         label.innerHTML = `
             <md-radio name="language" value="${lang}"></md-radio>
-            <span>${name}</span>
+            <span></span>
         `;
+        label.querySelector('span').textContent = name;
 
         const radio = label.querySelector('md-radio');
 

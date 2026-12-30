@@ -11,8 +11,8 @@ Logo files live in [`assets/brand/`](./assets/brand/) (`svg/` uses `currentColor
 | --- | --- |
 | `leafer-kernelpatch-{white,black}.png` / `.svg` | Full logo + "KernelPatch" |
 | `leafer-kp-standalone-{white,black}.png` / `.svg` | Full logo + "KP Standalone" |
-| `leafer-kp-*`, `leafer-sa-*` | Compact marks with the `KP` / `SA` label |
-| `leafer-mark-*`, `leafer-wordmark-*` | Symbol only / "LEAFER" wordmark only |
+| `leafer-mark-*`, `leafer-wordmark-*` | Symbol only / "Leafer" with the symbol |
+| `leafer-kp-*`, `leafer-sa-*` | Same as the symbol (kept so older links keep working) |
 
 ## Terms
 
@@ -22,6 +22,14 @@ Logo files live in [`assets/brand/`](./assets/brand/) (`svg/` uses `currentColor
   (links, articles, screenshots).
 - If you fork and distribute a modified build, please rename it and replace the logos, so users cannot confuse your
   build with the official one.
+
+## Module banner
+
+`module/banner.png` is cropped and resized from story artwork of the game *Stella Sora* (`Story main 10001 009 03`),
+© Yostar and the respective rights holders, via the
+[Stella Sora Wiki](https://stellasora.miraheze.org/wiki/Special:Redirect/page/24341) (CC BY-SA 4.0 unless otherwise noted).
+**This project does not own or license it.** Remove it (and the `banner=` line in `module/module.prop`) if a rights holder
+asks, or if you are not sure you may redistribute it.
 
 ## Gallery artwork
 

@@ -3,6 +3,8 @@ import { modDir, initInfo, MAX_CHUNK_SIZE, escapeHtml, shq, fileKey, linkRedirec
 import { getString } from '../language.js';
 import { setupPullToRefresh } from '../pull-to-refresh.js';
 import { navigateToEmbed } from '../route.js';
+import { openMenu } from '../popup.js';
+import { ICONS } from '../icons.js';
 
 let allKpms = [];
 let searchQuery = '';
@@ -388,7 +390,7 @@ async function handleFileUpload(accept, containerId, onSelected) {
 
 // "Install" keeps a copy that is loaded at every boot, "Load" runs the file now only
 function pickAndAddModule(mode) {
-    const buttons = ['kpm-install', 'load'].map(id => document.getElementById(id));
+    const buttons = [document.getElementById('kpm-add')];
     handleFileUpload('.kpm', 'kpm-list', async (file, onProgress, signal) => {
         buttons.forEach(b => { b.disabled = true; });
         const loadDir = `${modDir}/tmp-load`; // not tmp/: the patch page keeps its files there
@@ -484,9 +486,12 @@ export function initKPMPage() {
         controlDialog.querySelector('.confirm').disabled = !controlTextField.value;
     });
 
-    document.getElementById('kpm-embed').onclick = () => navigateToEmbed();
-    document.getElementById('kpm-install').onclick = () => pickAndAddModule('install');
-    document.getElementById('load').onclick = () => pickAndAddModule('load');
+    const add = document.getElementById('kpm-add');
+    add.onclick = () => openMenu(add, [
+        { label: getString('button_kpm_embed'), icon: ICONS.embed, onClick: () => navigateToEmbed() },
+        { label: getString('button_kpm_install'), icon: ICONS.install, onClick: () => pickAndAddModule('install') },
+        { label: getString('button_kpm_load'), icon: ICONS.load, onClick: () => pickAndAddModule('load') },
+    ]);
 
     setupPullToRefresh(document.querySelector('#kpm-page .page-content'), () => refreshKpmList());
 }

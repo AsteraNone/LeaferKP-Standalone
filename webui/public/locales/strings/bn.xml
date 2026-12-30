@@ -3,7 +3,7 @@
     <!-- UI Labels -->
     <string name="title_patch">প্যাচ</string>
     <string name="title_unpatch">আনপ্যাচ</string>
-    <string name="title_kpmodule">KPModule</string>
+    <string name="title_kpmodule">KPM</string>
     <string name="title_exclude">বাদ দিন</string>
     <string name="title_settings">সেটিংস</string>
     <string name="title_home">হোম</string>
@@ -70,13 +70,13 @@
     <string name="msg_error_no_boot_image">ত্রুটি: কোনো বুট ইমেজ পাওয়া যায়নি।</string>
     <string name="msg_please_select_file">অনুগ্রহ করে একটি %1$s ফাইল নির্বাচন করুন</string>
     <string name="msg_please_wait">অনুগ্রহ করে অপেক্ষা করুন...</string>
-    <string name="msg_uploading">আপলোড হচ্ছে... </string>
+    <string name="msg_uploading">আপলোড হচ্ছে... %1$s</string>
     <string name="msg_upload_cancelled">আপলোড বাতিল করা হয়েছে</string>
     <string name="msg_error">ত্রুটি: %1$s</string>
     <string name="msg_successfully_loaded">%1$s সফলভাবে লোড হয়েছে</string>
     <string name="msg_failed_load_module">%1$s মডিউল লোড করতে ব্যর্থ</string>
     <string name="msg_failed_get_module_info">মডিউল তথ্য পেতে ব্যর্থ</string>
-    <string name="msg_error_loading_apps">অ্যাপ লোড করতে ত্রুটি: </string>
-    <string name="msg_error_rendering_apps">অ্যাপ রেন্ডার করতে ত্রুটি: </string>
+    <string name="msg_error_loading_apps">অ্যাপ লোড করতে ত্রুটি: %1$s</string>
+    <string name="msg_error_rendering_apps">অ্যাপ রেন্ডার করতে ত্রুটি: %1$s</string>
     <string name="msg_unknown">অজানা</string>
 </resources>

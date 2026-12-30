@@ -3,7 +3,9 @@
     <!-- UI Labels -->
     <string name="title_patch">Patch</string>
     <string name="title_unpatch">UnPatch</string>
-    <string name="title_kpmodule">KPModule</string>
+    <!-- Short for KernelPatch Module. Keep "KPM" as it is. -->
+    <string name="title_kpmodule">KPM</string>
+    <!-- Page where apps are excluded from root/module changes. -->
     <string name="title_exclude">Exclude</string>
     <string name="title_settings">Settings</string>
     <string name="title_home">Home</string>
@@ -20,6 +22,7 @@
     <!-- Buttons -->
     <string name="button_install">Click to install</string>
     <string name="button_uninstall">Uninstall</string>
+    <!-- Embed = write the module into the boot image. -->
     <string name="button_embed_kpm">Embed KPM</string>
     <string name="button_start">Start</string>
     <string name="button_unpatch">UnPatch</string>
@@ -37,11 +40,11 @@
     <string name="label_flash_to_device">Flash to Device</string>
     <!-- Status -->
     <string name="status_not_installed">Not installed</string>
-    <string name="status_working">Working 😋</string>
+    <string name="status_working">Working</string>
     <string name="status_loading">Loading...</string>
     <!-- Info -->
     <string name="info_kernel_version">Kernel version</string>
-    <string name="info_system_version">System version</string>
+    <string name="info_system_version">Android version</string>
     <string name="info_fingerprint">Fingerprint</string>
     <string name="info_selinux_status">SELinux status</string>
     <string name="info_version">Version: %1$s</string>
@@ -54,12 +57,14 @@
     <string name="info_args">Args: %1$s</string>
     <string name="info_no_description">No description</string>
     <string name="info_embedded">EMBEDDED</string>
+    <!-- %1$s is the number of the Android user. Very short label. -->
     <string name="info_user">USER %1$s</string>
     <string name="info_system">SYSTEM</string>
     <!-- Messages -->
     <string name="msg_no_module_loaded">No module loaded</string>
     <string name="msg_no_app_found">No app found</string>
     <string name="msg_no_module_found">No module found</string>
+    <!-- %1$s is the module name. -->
     <string name="msg_unload_module">Unload %1$s module?</string>
     <string name="msg_redirecting_to">Redirecting to %1$s</string>
     <string name="msg_failed_open_link">Failed to open link with exec</string>
@@ -72,32 +77,27 @@
     <string name="msg_error_no_boot_image">Error: No boot image found.</string>
     <string name="msg_please_select_file">Please select a %1$s file</string>
     <string name="msg_please_wait">Please wait...</string>
-    <string name="msg_uploading">Uploading... </string>
+    <!-- %1$s is the progress, such as 40% -->
+    <string name="msg_uploading">Uploading... %1$s</string>
     <string name="msg_upload_cancelled">Upload cancelled</string>
     <string name="msg_error">Error: %1$s</string>
     <string name="msg_successfully_loaded">Successfully loaded %1$s</string>
     <string name="msg_failed_load_module">Failed to load module %1$s</string>
     <string name="msg_failed_get_module_info">Failed to get module info</string>
-    <string name="msg_error_loading_apps">Error loading apps: </string>
-    <string name="msg_error_rendering_apps">Error rendering apps: </string>
+    <!-- %1$s is the error message from the system. -->
+    <string name="msg_error_loading_apps">Error loading apps: %1$s</string>
+    <string name="msg_error_rendering_apps">Error rendering apps: %1$s</string>
     <string name="msg_unknown">Unknown</string>
     <!-- Leafer -->
-    <string name="brand_subtitle">Standalone KernelPatch</string>
-    <string name="brand_sub_working">Standalone • Working</string>
-    <string name="brand_sub_not_installed">Standalone • Not installed</string>
-    <string name="group_engine">Leafer KernelPatch</string>
-    <string name="hint_tap_copy">Tap a row to copy</string>
-    <string name="info_kp_version">KernelPatch version</string>
-    <string name="info_sa_version">Leafer KP Standalone version</string>
+    <string name="group_engine">Leafer information</string>
+    <string name="info_kp_version">Leafer KernelPatch version</string>
+    <string name="info_sa_version">LeaferKP-Standalone version</string>
     <string name="group_device">Device environment</string>
     <string name="group_kernelpatch">KernelPatch</string>
-    <string name="group_appearance">Appearance</string>
     <string name="group_about">About</string>
-    <string name="title_system_colors">Use system colors</string>
-    <string name="desc_system_colors">Follow the Material You colors of your manager app</string>
     <string name="title_design">Interface style</string>
     <string name="design_m3">Material Design 3</string>
-    <string name="design_fluent">Leafer Fluent (previous)</string>
+    <string name="design_fluent">Fluent 2</string>
     <string name="title_about">About</string>
     <string name="msg_copied">Copied</string>
     <string name="about_tagline">A standalone implementation of Leafer KernelPatch for outside APatch environment.</string>
@@ -109,11 +109,12 @@
     <string name="about_credits">Credits</string>
     <string name="about_licenses">Licenses: Leafer KernelPatch GPL-2.0 · Leafer KP Standalone GPL-3.0 · WebUI MIT</string>
     <string name="group_bootloop">Bootloop protection</string>
-    <string name="title_bootloop">Bootloop protection</string>
+    <!-- Protection that restores a known-good boot image when the device keeps restarting. -->
+    <string name="title_bootloop">Anti Bootloop</string>
     <string name="title_bootloop_backup">Save current boot image</string>
     <string name="desc_bootloop_backup">Keep a copy that is known to boot</string>
     <string name="title_bootloop_restore">Restore saved boot image</string>
-    <string name="desc_bootloop_restore">Flash back the last image that booted fine</string>
+    <string name="desc_bootloop_restore">Flash back the last saved image</string>
     <string name="bootloop_off">Off</string>
     <string name="bootloop_none">On · no boot image saved yet (saved after the next confirmed boot)</string>
     <string name="bootloop_saved">On · known-good boot image saved %s</string>
@@ -125,6 +126,7 @@
     <!-- KPM: Embed / Install / Load -->
     <string name="button_kpm_embed">Embed</string>
     <string name="button_kpm_install">Install</string>
+    <!-- Load = run the module now, only until the next reboot. -->
     <string name="button_kpm_load">Load</string>
     <string name="button_control">Control</string>
     <string name="button_remove">Remove</string>
@@ -150,4 +152,48 @@
     <string name="msg_kpm_embedded_only">Embedded in the boot image. To remove it, patch again without it.</string>
     <string name="msg_kpm_press_start">%1$s added. Press Start to write it into the boot image.</string>
     <string name="msg_kpm_replaced">%1$s replaces the embedded KPM of the same name. Press Start to write it.</string>
+    <!-- Interface -->
+    <string name="title_back">Back</string>
+    <!-- Heading of the power menu; the items below it are reboot targets. -->
+    <string name="title_reboot_to">Reboot to…</string>
+    <string name="power_system">System</string>
+    <string name="power_recovery">Recovery</string>
+    <string name="power_bootloader">Bootloader</string>
+    <string name="power_edl">EDL</string>
+    <string name="power_download">Download</string>
+    <string name="desc_bootloop">Protects your device from bootloops</string>
+    <string name="group_leafer_settings">Leafer settings</string>
+    <string name="desc_design">Customise the Leafer interface</string>
+    <string name="group_style">Interface style</string>
+    <string name="group_theme">Theme</string>
+    <string name="title_reduce_blur">Reduce blur</string>
+    <string name="desc_reduce_blur">Use fewer blur effects</string>
+    <string name="title_theme">Theme</string>
+    <string name="desc_theme">Choose a light or dark interface</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_system">Follow system</string>
+    <string name="title_accent">Accent colour</string>
+    <string name="desc_accent">Change the accent colour of the interface</string>
+    <string name="accent_system">System / Monet</string>
+    <string name="accent_jade">Green - Jade</string>
+    <string name="accent_royalblue">Blue - Royal Blue</string>
+    <string name="accent_crimson">Red - Crimson</string>
+    <string name="accent_carrot">Orange - Carrot</string>
+    <string name="accent_grape">Purple - Grape</string>
+    <string name="group_navigation">Navigation</string>
+    <string name="title_floating_nav">Floating navigation</string>
+    <string name="desc_floating_nav">Make the navigation bar float</string>
+    <string name="title_reduce_motion">Reduce animation</string>
+    <string name="desc_reduce_motion">Use fewer animations</string>
+    <string name="title_picture">Custom background picture</string>
+    <string name="desc_picture">Tap to upload a picture for the About page</string>
+    <string name="desc_picture_set">Your picture is shown on the About page. Tap to change or remove it</string>
+    <string name="button_picture_change">Change picture</string>
+    <string name="button_picture_remove">Remove picture</string>
+    <string name="msg_picture_saved">Picture saved</string>
+    <string name="msg_picture_failed">This picture could not be saved</string>
+    <string name="help_bootloop">After every boot the module checks that Android really started.\n• 2 failed boots in a row: saved KPMs and the rehook setting are set aside.\n• 3 failed boots: the saved boot image is flashed back and the device reboots once.\nIt cannot help when the kernel crashes before Android starts. In that case flash the stock boot image from fastboot or recovery (docs/RECOVERY.md).</string>
+    <string name="help_backup">Copies the running boot partition as the image to return to. It is also refreshed automatically after a successful boot and before this module flashes.</string>
+    <string name="help_restore">Flashes the saved boot image to the current slot; reboot afterwards. Changes made to the boot image after it was saved, such as embedded KPMs, are lost.</string>
 </resources>
