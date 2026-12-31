@@ -1,0 +1,25 @@
+# Crowdin settings for the WebUI texts. See docs/TRANSLATING.md.
+# No project ID or token belongs in this file.
+preserve_hierarchy: true
+
+# Set both, so the commit message is only this text and the workflow still builds the pull request.
+commit_message: 'New translations %original_file_name% (%language%)'
+append_commit_message: false
+
+files:
+  - source: /webui/public/locales/strings/en.xml
+    translation: /webui/public/locales/strings/%two_letters_code%.xml
+    type: android
+    update_option: update_as_unapproved
+    skip_untranslated_strings: true
+    # Crowdin language code: file name used here
+    languages_mapping:
+      two_letters_code:
+        pt-BR: pt-BR
+        zh-CN: zh-CN
+        zh-HK: zh-HK
+        zh-TW: zh-TW
+        # without these, English variants would overwrite en.xml and es-MX would overwrite es.xml
+        en-GB: en-GB
+        en-US: en-US
+        es-MX: es-MX

@@ -15,8 +15,8 @@ New interface, new logo and a new module banner.
 - "Use system colors" is now the *System / Monet* accent; a saved setting is carried over.
 - No more exit arrow next to the logo on the main pages: use the Back gesture.
 - German, Japanese and Italian are now complete, including the new labels.
-- Ready for Weblate (see `docs/TRANSLATING.md`): the string files are read as Android resources, translators get notes,
-  and a new language file shows up in the menu by itself.
+- Ready for Crowdin (`crowdin.yml` included) or Weblate, see `docs/TRANSLATING.md`: the string files are read as
+  Android resources and a new language file shows up in the menu by itself.
 - Fixed: the upload progress and the reason an app list failed to load were never shown.
 
 ## v0.0.5-kp0.14.2

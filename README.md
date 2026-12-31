@@ -113,7 +113,7 @@ See [`webui/public/gallery/README.md`](./webui/public/gallery/README.md). The so
 
 ## Translating
 
-The texts are Android string resources that can be translated with Weblate or by pull request: see
+The texts are Android string resources that can be translated with Crowdin or by pull request: see
 [docs/TRANSLATING.md](docs/TRANSLATING.md).
 
 ## Credits
